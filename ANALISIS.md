@@ -1,0 +1,89 @@
+# ANALISIS — TIDELINE GP (best-racing-game-20261202-2000, sesi segar Submit ke-1)
+
+Anchor sesi: makefun anchor 2d17ac74d88d2d3c46fa15407e4a00faa97919a7 round 34479620
+
+## Brief juri persis
+
+Model juri z-ai/glm-5.3-flash. Juri melihat contact sheet (cover 768×480 di atas + 3 screenshot kecil di bawah) + outline source (path+ukuran+deklarasi pertama tiap file). Juri TIDAK memainkan game. Pairwise 2 arah, margin 1–5, skor call 0,5+0,1×margin, Bradley-Terry. Final: cut top-200 → 3 Swiss → playoff top-40. Hadiah #1 $20, #2 $11, #3 $7, #4 $5, #5 $3, #6–14 $2, #15–50 $1.
+
+Instruksi juri verbatim: "You are the judge of make.fun's best racing game bounty. make.fun runs competitions where people build AI agents and programs, enter them, and are scored, ranked and paid in the open. Each entry is a racing game that runs in a desktop web browser from its own files, played with keyboard and mouse. You see each entry in two parts: first, one sheet of the screenshots its maker took of the game, the first large on top and the others small beneath it; then an outline of its source, each file's path and size with its first declarations, not the whole code. The outline is cut at a fixed size: what it leaves out is still part of the game. You will be shown two entries, Entry A and Entry B. Pick the better game. Rank by these criteria, the most important first. 1. A complete racing game, shown in screenshots of the game itself: a track you can recognise from one screenshot, a car on it, a lap counter, a speed readout and a finish line that means something. An entry that is not a playable game loses to one that is. 2. Fun and depth: corners that reward braking early, cars and tracks that play differently, and a field that stays close for a whole race. 3. Feel and polish: speed you can see in the frame, a drift or a scrape that reads without sound, and a start that feels like a start. 4. Look and originality: tracks with a shape you remember, cars told apart by silhouette, and an interface that stays off the road. An entry copying an existing commercial game's names, characters, art, music or levels loses to an original one. 5. Structure: the outline shows the game's own source split into files with one clear job each, named for what they do. When you speak of code, name the file or function; quote no more than a few words of it. The first criterion on which the two entries differ decides, unless a later one differs by much more."
+
+## Requirement mapping (kriteria → perilaku → bukti)
+
+| # | Kriteria | Perilaku TIDELINE GP | Bukti |
+|---|---|---|---|
+| 1 | Complete racing game di screenshot: track terbaca, mobil, lap counter, speed, finish line | Cover lebar lap 3: sirkuit hook+lagoon utuh + 6 mobil + LAP 3/3 + speed km/h + checker/gantry dalam satu frame; sim autopilot menyelesaikan 3 lap | Judge sheet 768×480 dibaca visual; sim mentah di bawah |
+| 2 | Fun & depth: rem awal dibayar, mobil/track beda, field rapat | Hairpin banjir: rem awal ke garis kering = APEX +BOOST; cepat ke air dalam = AQUAPLANE. 3 setup + 2 sirkuit. Slipstream +8% & rubber-band ±5% | Sim: gap P1–P6, apex pemain, aquaplane brave, DRY RIDGE finis |
+| 3 | Feel & polish: speed terlihat, drift/scrape terbaca, start terasa start | Speed lines + FOV kick boost; drift kering asap+skid, basah spray; scrape sparks; grid 2 kolom + lights + false start +1 dtk | Shot start/drift |
+| 4 | Look & originality: bentuk track diingat, siluet beda, UI off road | Hook+lagoon (laguna di dalam hairpin); 3 siluet wedge/GT/hatch; HUD panel tepi | Cover + minimap |
+| 5 | Structure: satu file satu tugas | 12 file src: config/track/tide/physics/ai/input/render/hud/fx/audio/shots/main; fungsi brakeZoneFor, dryLineTarget, rubberBandFactor, slipstreamBoost, tideLevelForLap | Outline mekanis duel |
+
+## Win strategy
+
+Dimensi decisif playoff: garis balap yang berubah terbaca dalam satu frame (air biru vs garis kering kuning + TIDE 2/2 + LAP 3/3 + APEX +BOOST bersamaan). Lawan playoff adalah racer lengkap lain (kriteria 1 seri); TIDELINE menang kriteria 4+2 gabungan karena hanya entry ini yang menunjukkan track berubah antar lap sambil membayar rem awal. Screen: sapu starter house #2 (dodge, bukan racing) di kriteria 1.
+
+## 5W1H → keputusan desain
+
+- What: dinilai dari contact sheet + outline, bukan gameplay → frame terbaca 2 detik + sistem bernama di HUD/outline.
+- Why: keunggulan inti "tide mengubah garis balap, rem awal dibayar boost" = kriteria 2+4 persis → cover menunjukkan keduanya sekaligus.
+- Who: juri GLM pairwise; lawan house ladder + field ribuan → duel vs 6 referensi racing terkuat, bukan tetangga tengah.
+- When: opening 03:00 WIB, R1 cutoff 09:00 WIB → Submit ke-1 sebelum 09:00, iterasi per ronde.
+- Where: sheet 768×480 + outline puluhan baris → HUD besar, nama fungsi deskriptif, minimap bentuk track.
+- How: skor mean 2 call 0,5+0,1×margin; playoff top-40 → margin besar via beda kriteria 4/2 telak.
+
+## Spesifikasi cover 7 layer
+
+1. Frame padat: sirkuit utuh memenuhi frame (kamera lebar zoom 0,74), 6 mobil terlihat.
+2. HUD terintegrasi off-road: LAP 3/3 + POS + BEST (atas-kiri), minimap laguna (atas-kanan), speed + BOOST (bawah-kanan), TIDE 2/2 gauge + gap (bawah-kiri), tower RACE ORDER.
+3. State live: balap berjalan lap 3, APEX +BOOST baru menyala, rival AQUAPLANE + spray, banner FINAL LAP.
+4. Art shaded/color-coded: aspal kering terang, air biru dalam, garis kering kuning, gravel coklat, laguna biru.
+5. Tipografi: sans bold satu family, panel gelap kontras tinggi.
+6. Mechanic khas: air hairpin + garis kering + label AQUAPLANE/APEX +BOOST.
+7. Title TIDELINE GP di gantry finis dalam frame.
+
+Beats cover ≥3: pack masuk hairpin banjir; pemain di apex kering +BOOST; rival aquaplane+spray; checker/gantry terlihat. Detail konkret: LAP 3/3, speed km/h nyata, TIDE 2/2, gap tower detik, best lap nyata. Tokoh kedua: rival VALE aquaplane melebar.
+
+## Rencana bukti
+
+Sim autopilot 3 lap (angka mentah), keyboard test Enter→progress, 4 screenshot 1280×800 dibaca visual, dossier 2× identik, duel screen ≥6 vs starter (sapu bersih), playoff 72 duel vs 6 referensi (BT/mean ≥0,80, nol kalah margin ≥4), ultratier Astra prediksi rank 1, Quad QC 4/4, kit check.
+
+## Hasil validasi sesi segar (3 Des 2026, ±04:15 WIB)
+
+### Sim autopilot (Node + Chrome headless identik)
+- TIDELINE seed1: KOBA 66,35 (PIT 0), TESS 67,00 (PIT 0), YOU 67,03 (PIT 1), MIRA 67,18 (PIT 1), ORIN 67,30 (PIT 1), VALE 68,43 (PIT 0, aquaplane 0,78). Gap P1–P6 2,08 dtk, best lap pemain 0:20,68, apex pemain 3, semua finis.
+- TIDELINE seed2: gap 2,65 dtk, best 0:21,10, apex 3, aqua 0,79, semua finis. Seed3: gap 3,03 dtk, best 0:20,92, apex 3, aqua 0,79, semua finis.
+- DRY RIDGE seed1: gap 0,82 dtk, best 0:18,63, semua finis.
+- Keyboard test: Enter → race, progress −85,8 → 363,3, speed 250. Console errors: [].
+
+### Screenshot (1280×800 JPEG)
+- 01-cover.jpg 139275 byte sha256 890e426e087ed15a29a153e0bcc4c3d422f8444fb47ec5882eb81bb68668a579
+- 02-start.jpg 109216 byte sha256 e22ae44e55aa661d53050e58072f08611e93933da10729f5086f5a423c23ce91
+- 03-drift.jpg 117675 byte sha256 e160be7be2bf7e74f7b540e3b64422d20d1007f14f19962f586625929d6aa3df
+- 04-finish.jpg 124466 byte sha256 c65c006fa972c6d62ab050121af263da1ce6bb7c5c536512dcda3f19a2835daf
+Judge sheet dibaca visual: 5 elemen kriteria 1 terbaca tanpa zoom (sirkuit hook+lagoon, mobil pack, LAP 3/3, 151 km/h, checker+gantry TIDELINE GP+PIT box).
+
+### Dossier
+`MAKEFUN_OUTPUT_DIR=out node main.ts` 2× identik: out/dossier.json 750226 byte sha256 5e20133be7144909298b5592155a385e69a9a66bddd0e062810b2b881cde3010.
+
+### Duel GLM (glm-5-3-flash, 2 arah)
+- Screen vs starter house #2: 6/6 menang, mean 1,0, semua margin 5.
+- Playoff 72 duel vs 6 referensi: 72/72 menang, mean/BT 0,9514 (gate ≥0,80 lulus), nol kalah margin ≥4. Per referensi: DRIFT 1,0; RALLY 1,0; NEON 0,9667; ENDURANCE 0,925; KART 0,925; FORMULA 0,8917.
+- Loop 0 (pra-pit): playoff 72/72 mean 0,9486; FORMULA 0,8583.
+
+### Ultratier Astra (openai-gpt6-astra)
+- Loop 0: RANK 1 PREDICTED: No — dimensi terlemah kedalaman strategis sepanjang balap vs FORMULA; saran: pit call opsional bertiming tide dengan trade-off waktu vs grip + pilihan pit rival. Diimplementasikan (pit.js: jendela pit lap 2, stop 1,3 dtk, ban segar +20% grip basah, keausan ban dari drift/scrape/aquaplane, rival WET pit / DRY stay-out).
+- Loop 1 (pasca-pit): **RANK 1 PREDICTED: Yes**. Kriteria 2 kini keunggulan decisif TIDELINE (flood mengubah pilihan rute + pit vs keausan ban). Dimensi terlemah tersisa: skala balap (6 mobil/3 lap vs FORMULA 10/5) — dicatat jujur; verdict tetap Yes tanpa perubahan skala.
+
+## Quad Control Quality
+
+### CHECK
+Brief juri vs entry: kriteria 1 (game balap utuh terbaca 1 frame: track hook+lagoon, mobil, LAP 3/3, 151 km/h, checker+gantry) ✓; kriteria 2 (rem awal → apex kering +BOOST; aquaplane; pit call lap 2 vs keausan ban; 3 setup, 2 track, field ≤3,03 dtk) ✓; kriteria 3 (speed lines+FOV kick, drift spray+skid, scrape sparks, countdown lights+false start) ✓; kriteria 4 (bentuk hook+lagoon khas, 3 siluet, HUD di tepi) ✓; kriteria 5 (13 file game/src satu tugas per file: config/track/tide/physics/ai/pit/input/render/hud/fx/audio/shots/main) ✓. Gate fitur: title ✓, beats cover ≥3 ✓ (pack hairpin banjir, apex +BOOST, rival aquaplane, checker/gantry), detail konkret ≥2 ✓ (LAP 3/3, 151 km/h, gap tower detik, BEST 0:22.65), tokoh kedua ✓ (VALE aquaplane), cover 7 layer ✓. Tes: sim 3 seed semua finis, keyboard Enter→progress bergerak, console errors []. Hasil: LULUS.
+
+### RECHECK
+Sim dijalankan ulang seed berbeda (seed2/seed3 + setup WET/DRY) dari kode yang sama: gap 2,65/3,03 dtk, semua finis, aqua 0,79 — angka cocok dengan seed1 dalam toleransi seed. Sim browser (Chrome headless) identik dengan Node (YOU 67,03, gap 2,08). Dossier dibangun 2× hash identik. Hasil: LULUS.
+
+### CROSSCHECK
+Playoff adversarial vs 6 referensi terkuat: 72/72 menang, BT 0,9514, nol kalah margin ≥4. Tabel kriteria vs FORMULA (referensi terkuat): kriteria 1 TIDELINE unggul tipis (bukti satu frame lebih jelas); kriteria 2 TIDELINE menang (flood mengubah garis balap + pit call vs keausan ban; FORMULA unggul skala 10 mobil/5 lap+DRS — dimensi kalah yang diakui); kriteria 3 TIDELINE menang (drift spray terbaca, start lights+false start); kriteria 4 TIDELINE menang (laguna+garis kering diingat); kriteria 5 setara (outline modular). Ultratier independen: RANK 1 PREDICTED Yes. Red-team dimensi terlemah: skala balap 6/3 vs 10/5 dan HUD padat — keduanya tidak membalikkan verdict ultratier maupun playoff (FORMULA 0,8917 tetap sapu 12/12). Hasil: LULUS.
+
+### FINAL CHECK
+HEAD bersih sesudah commit Submit ke-1 (lihat laporan build), badge README 3 baris persis, dossier segel 750226 byte sha256 5e20133b…, nol referensi http di game/, kit check pre-bundle hanya transcripts_present yang gagal (wajar pre-bundle). Label: Submit ke-1. Hasil: LULUS (diisi final sesudah commit+kit check di laporan build).

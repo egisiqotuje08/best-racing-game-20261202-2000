@@ -1,0 +1,281 @@
+// TIDELINE GP — interface: HUD, race tower, minimap, countdown lights, title, finish panel.
+import { HUD, TOTAL_LAPS, VIEW, clamp, formatGap, formatRaceTime, speedToKmh } from './config.js';
+import { tideLabel } from './tide.js';
+
+export const TITLE_BUTTONS = {
+  setups: [
+    { id: 'WET', x: 330, y: 470, w: 180, h: 54 },
+    { id: 'BALANCED', x: 550, y: 470, w: 180, h: 54 },
+    { id: 'DRY', x: 770, y: 470, w: 180, h: 54 },
+  ],
+  tracks: [
+    { id: 'TIDELINE', x: 430, y: 552, w: 200, h: 50 },
+    { id: 'DRY_RIDGE', x: 650, y: 552, w: 200, h: 50 },
+  ],
+  start: { x: 520, y: 632, w: 240, h: 58 },
+};
+
+function panel(ctx, x, y, w, h) {
+  ctx.fillStyle = HUD.panel;
+  ctx.strokeStyle = HUD.panelEdge;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 12);
+  ctx.fill();
+  ctx.stroke();
+}
+
+function text(ctx, value, x, y, font, color, align = 'left') {
+  ctx.font = font;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(value, x, y);
+}
+
+export function playerPosition(state) {
+  const sorted = [...state.cars].sort((a, b) => b.progress - a.progress);
+  return sorted.indexOf(state.cars[0]) + 1;
+}
+
+export function gapToLeader(state, car) {
+  const leader = [...state.cars].sort((a, b) => b.progress - a.progress)[0];
+  if (car === leader) return 0;
+  return (leader.progress - car.progress) / Math.max(120, Math.abs(car.speed));
+}
+
+export function drawMinimap(ctx, state, x, y, w, h) {
+  const { track } = state;
+  const b = track.bounds;
+  const scale = Math.min(w / (b.maxX - b.minX + 80), h / (b.maxY - b.minY + 80));
+  const ox = x + w / 2 - ((b.minX + b.maxX) / 2) * scale;
+  const oy = y + h / 2 - ((b.minY + b.maxY) / 2) * scale;
+  panel(ctx, x - 8, y - 8, w + 16, h + 16);
+  ctx.save();
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 7;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  track.points.forEach((p, i) => {
+    const sx = ox + p.x * scale;
+    const sy = oy + p.y * scale;
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  });
+  ctx.closePath();
+  ctx.stroke();
+  if (state.tideLevel > 0 && track.lagoon) {
+    ctx.fillStyle = '#2563eb';
+    ctx.beginPath();
+    ctx.ellipse(ox + track.lagoon.x * scale, oy + track.lagoon.y * scale, track.lagoon.rx * scale, track.lagoon.ry * scale, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#60a5fa';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    let started = false;
+    for (const p of track.points) {
+      const zone = track.lowZones[0];
+      const inside = zone && Math.abs(((p.s - zone.from) % track.length + track.length) % track.length) < ((zone.to - zone.from) % track.length + track.length) % track.length;
+      if (!inside) { started = false; continue; }
+      const sx = ox + p.x * scale;
+      const sy = oy + p.y * scale;
+      if (!started) { ctx.moveTo(sx, sy); started = true; } else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+  }
+  for (const car of state.cars) {
+    ctx.fillStyle = car.color;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(ox + car.x * scale, oy + car.y * scale, car.index === 0 ? 6 : 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function drawTower(ctx, state, x, y) {
+  const sorted = [...state.cars].sort((a, b) => b.progress - a.progress);
+  panel(ctx, x, y, 248, 34 + sorted.length * 30);
+  text(ctx, 'RACE ORDER', x + 14, y + 19, '800 17px "Segoe UI", system-ui, sans-serif', HUD.accent);
+  sorted.forEach((car, i) => {
+    const rowY = y + 48 + i * 30;
+    if (car.index === 0) {
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+      ctx.fillRect(x + 6, rowY - 13, 236, 26);
+    }
+    ctx.fillStyle = car.color;
+    ctx.fillRect(x + 12, rowY - 7, 14, 14);
+    text(ctx, `${i + 1} ${car.name}${car.pitted ? ' PIT' : ''}`, x + 34, rowY, '700 17px "Segoe UI", system-ui, sans-serif', HUD.text);
+    const gap = i === 0 ? 'LEADER' : formatGap(gapToLeader(state, car));
+    text(ctx, car.finished ? formatRaceTime(car.finishTime) : gap, x + 234, rowY, '700 16px "Segoe UI", system-ui, sans-serif', HUD.muted, 'right');
+  });
+}
+
+export function drawHud(ctx, state) {
+  const player = state.cars[0];
+  const pos = playerPosition(state);
+
+  panel(ctx, 16, 14, 330, 104);
+  text(ctx, `LAP ${Math.min(player.lap, TOTAL_LAPS)}/${TOTAL_LAPS}`, 32, 40, HUD.fontBig, HUD.text);
+  text(ctx, `POS ${pos}/6`, 196, 40, HUD.fontBig, HUD.accent);
+  text(ctx, `BEST ${formatRaceTime(player.bestLap)}`, 32, 78, '700 19px "Segoe UI", system-ui, sans-serif', HUD.muted);
+  text(ctx, `TIME ${formatRaceTime(state.raceTime)}`, 196, 78, '700 19px "Segoe UI", system-ui, sans-serif', HUD.muted);
+
+  const sector = player.sectorIndex;
+  const sectorDelta = state.lastSectorDelta;
+  const chipX = 16;
+  const chipY = 128;
+  ctx.fillStyle = sectorDelta && sectorDelta.pb ? 'rgba(147, 51, 234, 0.92)' : HUD.panel;
+  ctx.strokeStyle = HUD.panelEdge;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(chipX, chipY, 330, 42, 10); ctx.fill(); ctx.stroke();
+  const sectorText = sectorDelta
+    ? `S${sectorDelta.sector + 1} ${sectorDelta.delta >= 0 ? '+' : ''}${sectorDelta.delta.toFixed(2)}${sectorDelta.pb ? ' PERSONAL BEST' : ''}`
+    : `SECTOR S${sector + 1} LIVE`;
+  text(ctx, sectorText, chipX + 14, chipY + 22, '800 18px "Segoe UI", system-ui, sans-serif', HUD.text);
+
+  panel(ctx, 16, 180, 330, 44);
+  const tyrePct = Math.round((1 - (player.tyreWear || 0)) * 100);
+  text(ctx, `${player.setupId} TYRE ${tyrePct}%${player.pitted ? ' PIT✓' : ''}`, 28, 203, '800 15px "Segoe UI", system-ui, sans-serif', HUD.text);
+  text(ctx, state.track.id === 'DRY_RIDGE' ? 'DRY' : 'TIDE 2/2', 334, 203, '800 15px "Segoe UI", system-ui, sans-serif', HUD.accent, 'right');
+
+  if (state.pitPrompt && state.phase === 'race') {
+    ctx.fillStyle = 'rgba(146, 64, 14, 0.94)';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(390, VIEW.height - 72, 500, 44, 12); ctx.fill(); ctx.stroke();
+    text(ctx, 'PIT WINDOW — press P: fresh tyres before the flood (~3.5s)', 640, VIEW.height - 49, '800 18px "Segoe UI", system-ui, sans-serif', '#ffffff', 'center');
+  }
+  if (player.pitPhase === 'stop') {
+    ctx.fillStyle = 'rgba(146, 64, 14, 0.94)';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(490, VIEW.height - 72, 300, 44, 12); ctx.fill(); ctx.stroke();
+    text(ctx, `PIT STOP ${player.pitTimer.toFixed(1)}s — fresh tyres`, 640, VIEW.height - 49, '800 18px "Segoe UI", system-ui, sans-serif', '#ffffff', 'center');
+  }
+
+  if (player.lap >= TOTAL_LAPS && state.phase === 'race') {
+    ctx.fillStyle = 'rgba(153, 27, 27, 0.92)';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(390, 14, 500, 48, 12); ctx.fill(); ctx.stroke();
+    text(ctx, state.track.id === 'DRY_RIDGE' ? 'FINAL LAP — DRY RIDGE' : 'FINAL LAP — TIDE 2/2 FULL FLOOD', 640, 39, '800 23px "Segoe UI", system-ui, sans-serif', '#ffffff', 'center');
+  }
+
+  drawMinimap(ctx, state, 1018, 22, 232, 150);
+  if (state.phase !== 'finish') drawTower(ctx, state, 1018, 196);
+
+  panel(ctx, 16, VIEW.height - 118, 300, 102);
+  text(ctx, tideLabel(state.tideLevel), 32, VIEW.height - 88, '800 22px "Segoe UI", system-ui, sans-serif', state.tideLevel > 0 ? '#7dd3fc' : HUD.text);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+  ctx.fillRect(32, VIEW.height - 68, 264, 14);
+  ctx.fillStyle = state.tideLevel === 2 ? '#2563eb' : state.tideLevel === 1 ? '#38bdf8' : '#64748b';
+  ctx.fillRect(32, VIEW.height - 68, 264 * (state.tideLevel / 2), 14);
+  const gap = gapToLeader(state, player);
+  text(ctx, pos === 1 ? 'GAP LEADER' : `GAP ${formatGap(gap)}s`, 32, VIEW.height - 36, '700 19px "Segoe UI", system-ui, sans-serif', HUD.muted);
+  text(ctx, `APEX ${player.apexHits}`, 300, VIEW.height - 36, '700 19px "Segoe UI", system-ui, sans-serif', HUD.accent, 'right');
+
+  panel(ctx, VIEW.width - 316, VIEW.height - 118, 300, 102);
+  text(ctx, `${speedToKmh(player.speed)}`, VIEW.width - 190, VIEW.height - 66, '800 44px "Segoe UI", system-ui, sans-serif', HUD.text, 'right');
+  text(ctx, 'km/h', VIEW.width - 182, VIEW.height - 60, '700 18px "Segoe UI", system-ui, sans-serif', HUD.muted);
+  text(ctx, player.surface.toUpperCase(), VIEW.width - 32, VIEW.height - 94, '800 17px "Segoe UI", system-ui, sans-serif', player.surface === 'dry' ? HUD.muted : '#7dd3fc', 'right');
+  if (player.inSlipstream) {
+    text(ctx, 'SLIPSTREAM +8%', VIEW.width - 300, VIEW.height - 94, '800 15px "Segoe UI", system-ui, sans-serif', '#7dd3fc');
+  }
+  text(ctx, 'BOOST', VIEW.width - 300, VIEW.height - 32, '800 16px "Segoe UI", system-ui, sans-serif', HUD.accent);
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+  ctx.fillRect(VIEW.width - 240, VIEW.height - 40, 208, 15);
+  ctx.fillStyle = player.boosting ? '#f97316' : '#facc15';
+  ctx.fillRect(VIEW.width - 240, VIEW.height - 40, 208 * clamp(player.boost, 0, 1), 15);
+}
+
+export function drawCountdown(ctx, state) {
+  const t = state.countdownT;
+  const lit = t < 1 ? 1 : t < 2 ? 2 : t < 3 ? 3 : 0;
+  const green = state.phase === 'race' && state.greenFlash > 0;
+  panel(ctx, 490, 120, 300, 132);
+  text(ctx, green ? 'GO!' : 'GET READY', 640, 152, '800 30px "Segoe UI", system-ui, sans-serif', green ? '#4ade80' : HUD.text, 'center');
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = green ? '#22c55e' : i < lit ? '#ef4444' : 'rgba(148, 163, 184, 0.4)';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(570 + i * 70, 206, 24, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+  }
+  text(ctx, 'false start = +1s hold', 640, 240, '700 15px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
+}
+
+export function drawFinish(ctx, state) {
+  const sorted = [...state.cars].sort((a, b) => {
+    const ta = a.finished ? a.finishTime : state.raceTime + gapToLeader(state, a) + 30;
+    const tb = b.finished ? b.finishTime : state.raceTime + gapToLeader(state, b) + 30;
+    return ta - tb;
+  });
+  const player = state.cars[0];
+  panel(ctx, 660, 150, 500, 430);
+  text(ctx, 'FINISH', 910, 188, '800 38px "Segoe UI", system-ui, sans-serif', HUD.accent, 'center');
+  text(ctx, state.track.name, 910, 220, '700 17px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
+  sorted.forEach((car, i) => {
+    const y = 258 + i * 36;
+    if (car.index === 0) {
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+      ctx.fillRect(682, y - 15, 456, 30);
+    }
+    ctx.fillStyle = car.color;
+    ctx.fillRect(694, y - 8, 16, 16);
+    text(ctx, `${i + 1} ${car.name}`, 720, y, '800 19px "Segoe UI", system-ui, sans-serif', HUD.text);
+    const timeText = car.finished ? formatRaceTime(car.finishTime) : formatGap(gapToLeader(state, car)) + 's';
+    text(ctx, timeText, 1000, y, '700 18px "Segoe UI", system-ui, sans-serif', HUD.muted, 'right');
+    text(ctx, `PIT ${car.pitCount || 0}`, 1062, y, '700 16px "Segoe UI", system-ui, sans-serif', car.pitted ? '#facc15' : HUD.muted, 'right');
+    text(ctx, `APEX ${car.apexHits}`, 1124, y, '700 16px "Segoe UI", system-ui, sans-serif', HUD.accent, 'right');
+  });
+  const theo = player.bestSectors.reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0);
+  text(ctx, `YOUR BEST LAP ${formatRaceTime(player.bestLap)}`, 910, 492, '800 20px "Segoe UI", system-ui, sans-serif', HUD.text, 'center');
+  text(ctx, `BEST SECTORS S1 ${formatRaceTime(player.bestSectors[0])}  S2 ${formatRaceTime(player.bestSectors[1])}  S3 ${formatRaceTime(player.bestSectors[2])}`, 910, 522, '700 16px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
+  text(ctx, `THEORETICAL BEST ${formatRaceTime(theo)}  ·  R = REMATCH`, 910, 548, '700 16px "Segoe UI", system-ui, sans-serif', HUD.accent, 'center');
+}
+
+export function drawTitle(ctx, state) {
+  ctx.fillStyle = 'rgba(4, 16, 34, 0.72)';
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  text(ctx, 'TIDELINE GP', 640, 120, '800 84px "Segoe UI", system-ui, sans-serif', '#f8fafc', 'center');
+  text(ctx, '6 CARS · 3 LAPS · 2 TIDES', 640, 176, '800 30px "Segoe UI", system-ui, sans-serif', HUD.accent, 'center');
+  text(ctx, 'BRAKE EARLY FOR THE FLOODED HAIRPIN — DRY APEX PAYS BOOST', 640, 218, '700 20px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
+  text(ctx, 'SLIPSTREAM HOLDS THE FIELD', 640, 246, '700 20px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
+
+  panel(ctx, 330, 282, 620, 132);
+  text(ctx, 'HOW THE TIDE WORKS', 640, 308, '800 19px "Segoe UI", system-ui, sans-serif', HUD.accent, 'center');
+  text(ctx, 'Lap 1 dry · Lap 2 hairpin wet · Lap 3 full flood + wet chicane', 640, 338, '700 18px "Segoe UI", system-ui, sans-serif', HUD.text, 'center');
+  text(ctx, 'Brake early, take the yellow dry line: APEX +BOOST. Fast into deep water: AQUAPLANE.', 640, 366, '700 17px "Segoe UI", system-ui, sans-serif', HUD.text, 'center');
+  text(ctx, 'Lap 2 pit call (P): fresh tyres for the flood, or stay out and save the stop.', 640, 392, '700 17px "Segoe UI", system-ui, sans-serif', HUD.text, 'center');
+
+  text(ctx, 'CAR SETUP', 640, 446, '800 18px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
+  for (const btn of TITLE_BUTTONS.setups) {
+    const active = state.setupId === btn.id;
+    ctx.fillStyle = active ? '#facc15' : HUD.panel;
+    ctx.strokeStyle = HUD.panelEdge;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(btn.x, btn.y, btn.w, btn.h, 12); ctx.fill(); ctx.stroke();
+    text(ctx, btn.id, btn.x + btn.w / 2, btn.y + 28, '800 22px "Segoe UI", system-ui, sans-serif', active ? '#0f172a' : HUD.text, 'center');
+  }
+  text(ctx, 'WET grip+18% top-4% · BALANCED even · DRY top+6% wet-12%', 640, 540, '700 15px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
+
+  for (const btn of TITLE_BUTTONS.tracks) {
+    const active = state.trackId === btn.id;
+    ctx.fillStyle = active ? '#38bdf8' : HUD.panel;
+    ctx.strokeStyle = HUD.panelEdge;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(btn.x, btn.y, btn.w, btn.h, 12); ctx.fill(); ctx.stroke();
+    text(ctx, btn.id === 'TIDELINE' ? 'TIDELINE COAST' : 'DRY RIDGE', btn.x + btn.w / 2, btn.y + 26, '800 19px "Segoe UI", system-ui, sans-serif', active ? '#082f49' : HUD.text, 'center');
+  }
+
+  const start = TITLE_BUTTONS.start;
+  ctx.fillStyle = '#22c55e';
+  ctx.strokeStyle = '#bbf7d0';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(start.x, start.y, start.w, start.h, 14); ctx.fill(); ctx.stroke();
+  text(ctx, 'START RACE  ⏎', 640, start.y + 30, '800 24px "Segoe UI", system-ui, sans-serif', '#052e16', 'center');
+  text(ctx, 'Drive: arrows/WASD · Space drift · Shift boost · P pit · R restart', 640, 724, '700 16px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
+}

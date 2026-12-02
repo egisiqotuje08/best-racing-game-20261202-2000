@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>TIDELINE GP — 6 Cars, 3 Laps, 2 Tides</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0b1c30; min-height: 100vh; }
+  body { display: flex; align-items: center; justify-content: center; font-family: "Segoe UI", system-ui, sans-serif; }
+  #wrap { width: min(1280px, 100vw); }
+  canvas { display: block; width: 100%; height: auto; background: #48784a; }
+  #status { color: #bae6fd; font-size: 14px; padding: 6px 10px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="800" aria-label="TIDELINE GP racing game canvas"></canvas>
+  <div id="status" role="status" aria-live="polite">TIDELINE GP loading</div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
