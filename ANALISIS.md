@@ -122,7 +122,7 @@ Target: WR ≥0,80 (top-5), lantai zona bayar ±0,75. Gate: duel GLM §19 dua ta
 
 **Screenshot final (1280×800 JPEG, dibaca visual):** 01-cover 159554 B sha256 13432b30… (hybrid: hairpin banjir besar + laguna + checker/gantry TIDELINE GP + PIT dalam satu frame, POS 1/8, 240 km/h, brake board 50/100/150, gauge 1.2m, tower setup WET/DRY/BALANCED + PIT, minimap FLOOD ZONES); 02-start 128743 B 959fd503…; 03-drift 139380 B e71eda20… (lap2 wet, SLIPSTREAM spray, S2 −0.05 PB, 190 km/h); 04-finish 142584 B 38a6053e… (P1 1:24.95, panel PIT/APEX per pembalap, 319 km/h).
 
-**Dossier:** 866650 B sha256 85fd3a5a… identik 3× termasuk cwd=/ (exit 0, bug repoDir tidak regresi). Kit check worktree: 4 passed, 1 failed (transcripts_present pre-bundle), 15 skipped, 5 at submission.
+**Dossier:** sha256 fc96e46e9090c8ee97e6b75686824acfdf5da4fb0e1bd964ef55a71da9688ce7 identik 2× dari cwd=/ pada tree tercommit (exit 0, bug repoDir tidak regresi). Kit check worktree: 4 passed, 1 failed (transcripts_present pre-bundle), 15 skipped, 5 at submission.
 
 **Duel GLM (glm-5-3-flash via Multos :18091):** TEMUAN INSTRUMEN — adapter Multos menelan image_url (uji cover-only: juri menjawab "no screenshots visible" 24/24; verboo trial text-only 409). Duel lokal karenanya mengukur outline/kedalaman saja, BUKAN delta gambar yang dinilai juri asli. Screen vs starter house: 6/6 menang margin 5. Playoff 42 duel (incumbent outline asli + 6 tetangga nyata 202/203/204/206/208/210, 2 arah): **42/42 menang, BT 0,7333, nol kalah** (incumbent 0,70; nb202 0,75; nb203 0,75; nb204 0,75; nb206 0,767; nb208 0,70; nb210 0,717), margin 2–3 berbasis kedalaman. Gate BT ≥0,80 TIDAK terpenuhi oleh instrumen teks ini; delta gambar (limiter R1 yang sebenarnya) tidak terukur lokal.
 
