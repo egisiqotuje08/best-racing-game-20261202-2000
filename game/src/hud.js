@@ -326,12 +326,23 @@ export function drawHud(ctx, state) {
   text(ctx, state.phase === 'countdown' ? 'GRID P3' : pos === 1 ? 'GAP LEADER' : `GAP ${formatGap(gap)}s`, 32, VIEW.height - 36, '700 19px "Segoe UI", system-ui, sans-serif', HUD.muted);
   const apexGain = brakeEarlyGainSeconds(state);
   const apexTotal = brakeEarlyTotalGainSeconds(state);
-  text(ctx, apexTotal > 0.05 ? `APEX×${player.apexHits} −${apexTotal.toFixed(2)}s` : apexGain > 0.005 ? `APEX×${player.apexHits} −${apexGain.toFixed(2)}s` : `APEX ${player.apexHits}`, 306, VIEW.height - 36, '800 16px "Segoe UI", system-ui, sans-serif', HUD.accent, 'right');
+  // Broadcast wide view: the banner and the chase inset already carry the apex
+  // total, so the tide panel keeps only tide + gap there.
+  if (!broadcast) {
+    text(ctx, apexTotal > 0.05 ? `APEX×${player.apexHits} −${apexTotal.toFixed(2)}s` : apexGain > 0.005 ? `APEX×${player.apexHits} −${apexGain.toFixed(2)}s` : `APEX ${player.apexHits}`, 306, VIEW.height - 36, '800 16px "Segoe UI", system-ui, sans-serif', HUD.accent, 'right');
+  }
 
-  panel(ctx, VIEW.width - 316, VIEW.height - 118, 300, 102);
-  text(ctx, `${speedToKmh(player.speed)}`, VIEW.width - 190, VIEW.height - 66, '800 66px "Segoe UI", system-ui, sans-serif', HUD.text, 'right');
-  text(ctx, 'km/h', VIEW.width - 182, VIEW.height - 60, '700 18px "Segoe UI", system-ui, sans-serif', HUD.muted);
-  text(ctx, player.surface.toUpperCase(), VIEW.width - 32, VIEW.height - 94, '800 17px "Segoe UI", system-ui, sans-serif', player.surface === 'dry' ? HUD.muted : '#7dd3fc', 'right');
+  // Broadcast wide view: the chase inset carries the live speed, so the corner
+  // panel collapses to surface + boost instead of repeating the digits.
+  if (broadcast) {
+    panel(ctx, VIEW.width - 316, VIEW.height - 72, 300, 56);
+    text(ctx, player.surface.toUpperCase(), VIEW.width - 32, VIEW.height - 52, '800 17px "Segoe UI", system-ui, sans-serif', player.surface === 'dry' ? HUD.muted : '#7dd3fc', 'right');
+  } else {
+    panel(ctx, VIEW.width - 316, VIEW.height - 118, 300, 102);
+    text(ctx, `${speedToKmh(player.speed)}`, VIEW.width - 190, VIEW.height - 66, '800 66px "Segoe UI", system-ui, sans-serif', HUD.text, 'right');
+    text(ctx, 'km/h', VIEW.width - 182, VIEW.height - 60, '700 18px "Segoe UI", system-ui, sans-serif', HUD.muted);
+    text(ctx, player.surface.toUpperCase(), VIEW.width - 32, VIEW.height - 94, '800 17px "Segoe UI", system-ui, sans-serif', player.surface === 'dry' ? HUD.muted : '#7dd3fc', 'right');
+  }
   if (player.inSlipstream) {
     // Slipstream pill sits above the speed panel so it never crosses the speed digits.
     ctx.font = '800 15px "Segoe UI", system-ui, sans-serif';

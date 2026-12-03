@@ -261,3 +261,14 @@ and the tower — the two empty chips no longer crowd the grid. Drift and finish
 shots are unchanged (their chips carry real data). 02-start.jpg 169443 B
 sha256 a866ef0b... read visually. QC: sim both circuits allFinished,
 CONSOLE_ERRORS [].
+
+## Submit ke-13 (3 Dec 2026) — broadcast cover decluttered
+
+Ultratier Luna (tier map 22:32 WIB: Luna #1, Astra #2): ke-12 scored 9.5/10
+(C4 9.3 weakest — the cover's many simultaneous panels dilute the focal
+point), while ke-9 scored 9.7/10. Fix in hud.js broadcast mode (wide cover
+view): the corner panel collapses to surface + boost because the chase inset
+already carries the live speed (no duplicate digits), and the tide panel
+drops its apex-total duplicate (banner + inset header carry it). The cover
+now reads: circuit + inset battle + one speed figure. Gameplay views keep
+every readout. QC: sim both circuits allFinished, CONSOLE_ERRORS [].
