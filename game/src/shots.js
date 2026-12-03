@@ -78,44 +78,81 @@ export function measureSetupPayoff(api, seed) {
   return { ridgeLap, floodS2 };
 }
 
-// 10th revision: the start shot is the DRY RIDGE opener in motion — a different
-// circuit geometry from the Tideline cover, the DRY-setup cars visibly converting
-// their dry-corner edge into positions and gaps, and the measured setup-payoff
-// panel proving the opposite result in the flood. The moment is searched from
-// real races, then replayed deterministically.
+// 11th revision: the start shot is the DRY RIDGE grid launch itself — the real
+// countdown resolving into GO! with all eight cars side by side on the grid as
+// they launch, and the measured setup-payoff panel proving the setup trade-off
+// the launch is about to cash in. The launch instant is searched across seeds
+// for the clearest framing (every car in frame, no overlaps, green lights still
+// lit), then replayed deterministically.
+function launchCamera(api, state) {
+  const xs = state.cars.map((c) => c.x);
+  const ys = state.cars.map((c) => c.y);
+  const bw = Math.max(...xs) - Math.min(...xs);
+  const bh = Math.max(...ys) - Math.min(...ys);
+  // Zoom stays at or above 0.88: the broadcast chase inset only joins wide
+  // shots (zoom < 0.85), and at the launch the grid itself is the picture.
+  const zoom = Math.max(0.88, Math.min(1.15, Math.min(500 / (bw + 70), 390 / (bh + 70))));
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2;
+  const cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  // Grid centre lands at screen (745, 470): clear of the setup-payoff panel on
+  // the left, the race-order tower on the right, and the countdown panel above.
+  return api.makeCamera(cx - (745 - 640) / zoom, cy - (470 - 400) / zoom, zoom);
+}
+
+function launchScore(api, state) {
+  if (state.phase !== 'race' || state.greenFlash <= 0.1) return -Infinity;
+  const camera = launchCamera(api, state);
+  const pts = state.cars.map((c) => ({
+    x: camera.cx + (c.x - camera.x) * camera.zoom,
+    y: camera.cy + (c.y - camera.y) * camera.zoom,
+  }));
+  let score = 0;
+  for (const p of pts) {
+    if (p.x < 515 || p.x > 995 || p.y < 275 || p.y > 675) score -= 40;
+  }
+  let minPair = Infinity;
+  let sideBySide = 0;
+  for (let i = 0; i < pts.length; i++) {
+    for (let j = i + 1; j < pts.length; j++) {
+      const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+      if (d < minPair) minPair = d;
+      if (Math.abs(pts[i].y - pts[j].y) < 30 && Math.abs(pts[i].x - pts[j].x) > 55 && Math.abs(pts[i].x - pts[j].x) < 175) sideBySide += 1;
+    }
+  }
+  score += Math.min(minPair, 90);
+  // Overlapping sprites read as one blob at contact-sheet size: the launch
+  // instant must keep every car its own silhouette.
+  if (minPair < 58) score -= 70;
+  else if (minPair < 70) score -= 25;
+  score += sideBySide * 6;
+  score += Math.min(Math.abs(state.cars[0].speed), 160) * 0.25;
+  return score;
+}
+
 function stageStart(api, seed) {
   let best = null;
-  for (let s = seed; s < seed + 24; s++) {
+  for (let s = seed; s < seed + 8; s++) {
     const probe = api.createRace(s, 'DRY_RIDGE', 'DRY');
     api.startCountdown(probe);
     runCountdown(api, probe, 3);
     let guard = 0;
-    while (probe.raceTime < 70 && guard < 6000) {
+    while (probe.raceTime < 1.05 && guard < 200) {
       stepWithAutopilot(api, probe);
       guard += 1;
-      const player = probe.cars[0];
-      if (player.lap !== 2) continue;
-      const order = [...probe.cars].sort((a, b) => b.progress - a.progress);
-      const pos = order.indexOf(player) + 1;
-      const dryInTop4 = order.slice(0, 4).filter((c) => c.setupId === 'DRY').length;
-      const nearest = Math.min(...probe.cars.slice(1).map((c) => Math.hypot(c.x - player.x, c.y - player.y)));
-      let score = 0;
-      score += pos === 1 ? 20 : pos === 2 ? 16 : pos === 3 ? 10 : -20;
-      score += dryInTop4 >= 3 ? 18 : dryInTop4 === 2 ? 6 : -10;
-      score += player.speed >= 280 ? 12 : player.speed >= 240 ? 6 : -8;
-      score += nearest >= 120 && nearest <= 330 ? 10 : nearest > 90 ? 3 : -12;
-      score += gapSeconds(probe, player) <= 1.2 ? 6 : 0;
-      score += player.boosting ? 4 : 0;
-      if (!best || score > best.score) best = { seed: s, time: probe.raceTime, score, pos, dryInTop4 };
-      if (best.score >= 62) break;
+      if (probe.raceTime < 0.4) continue;
+      const score = launchScore(api, probe);
+      if (score > -Infinity && (!best || score > best.score)) {
+        best = { seed: s, time: probe.raceTime, score };
+      }
     }
-    if (best && best.score >= 62) break;
+    if (best && best.score >= 150) break;
   }
+  if (!best) best = { seed, time: 0.9, score: 0 };
   const state = api.createRace(best.seed, 'DRY_RIDGE', 'DRY');
   api.startCountdown(state);
   runCountdown(api, state, 3);
   let guard = 0;
-  while (state.raceTime < best.time && guard < 6000) {
+  while (state.raceTime < best.time && guard < 200) {
     stepWithAutopilot(api, state);
     guard += 1;
   }
@@ -123,17 +160,14 @@ function stageStart(api, seed) {
   // race, so the deltas isolate the setup choice alone.
   state.setupPayoff = measureSetupPayoff(api, seed);
   const player = state.cars[0];
-  const camera = api.makeCamera(
-    player.x + Math.cos(player.angle) * 46,
-    player.y + Math.sin(player.angle) * 46 - 84,
-    1.08,
-  );
+  const camera = launchCamera(api, state);
   return {
     state, camera,
     info: {
       shot: 'start', seed: best.seed, raceTime: state.raceTime, lap: player.lap,
+      phase: state.phase, greenFlash: state.greenFlash,
       speed: player.speed, pos: racePosition(state, player), score: best.score,
-      dryInTop4: best.dryInTop4, track: state.track.name, setupPayoff: state.setupPayoff,
+      track: state.track.name, setupPayoff: state.setupPayoff,
     },
   };
 }

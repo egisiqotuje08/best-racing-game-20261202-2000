@@ -227,3 +227,24 @@ one leader reference speed, so gaps stay monotonic with race order. Brake boards
 (150/100/50) and flood gauges (0.6m/1.2m) enlarged per the ke-10 render patch and
 read clearly in 03-drift. QC: sim both circuits allFinished (seed 1 spreads
 4.07s / 2.65s), CONSOLE_ERRORS [], dossier regenerated twice byte-identical.
+
+## Submit ke-11 (3 Dec 2026) — the start shot is the launch itself
+
+Diagnosis (ultratier ke-10, C3 weakest at 9.2): the start screenshot was already
+on lap 2, so the countdown and launch feel were not evident on the sheet even
+though the game has a full countdown with false-start hold.
+
+Fix: `stageStart` in shots.js now stages the DRY RIDGE grid launch — the real
+countdown resolving into GO! (green lights lit, raceTime 0.60s, 77 km/h and
+climbing) with all eight cars side by side in their grid rows. The launch
+instant is searched across seeds for the clearest framing (every car in frame
+between the payoff panel and the tower, no overlapping sprites, green flash
+still active) and replayed deterministically; the launch camera keeps zoom
+>= 0.88 so the broadcast chase inset (wide shots only) stays out of the grid
+picture. The SETUP PAYOFF panel is unchanged — same same-seed probe numbers
+(DRY RIDGE lap DRY 0:17.92 · BAL +0.42 · WET +0.83; TIDELINE flood S2 WET
+0:07.03 · BAL +0.28 · DRY +0.35), so the C2 evidence from ke-10 carries over
+while C3 gains the countdown/launch proof. Gameplay code untouched. QC: sim
+both circuits allFinished, CONSOLE_ERRORS [], keyboard progress verified,
+02-start.jpg 175754 B sha256 e108d177... read visually (8 distinct cars, GO!
+panel, checker + gantry, tower with setup tags).
