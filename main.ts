@@ -1,9 +1,11 @@
 // TIDELINE GP handoff program: copy game/ and screenshots/ to the output dir, then write dossier.json.
+// Submit ke-2: repo dir comes from this module's own URL (or MAKEFUN_BOT_DIR), never cwd — the grader runs with cwd=/.
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 
-const repoDir = process.cwd();
+const repoDir = process.env.MAKEFUN_BOT_DIR || dirname(fileURLToPath(import.meta.url));
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 
 const gameDir = join(repoDir, 'game');
