@@ -297,3 +297,12 @@ whole-track broadcast view instead of 32px), so AQUAPLANE / APEX +BOOST no
 longer bury the hairpin pack and the 100/150 brake boards read beside them.
 Chase inset zoom eased (1.42 -> 1.26 close battle) so inset cars keep
 separate silhouettes. QC: sim both circuits allFinished, CONSOLE_ERRORS [].
+
+## Submit ke-16 (3 Dec 2026) — broadcast tower and minimap compacted
+
+Make.fun judge (glm-5.3-flash) on ke-15: 9.6/10, C4 9.3 weakest (broadcast
+panels crowd the frame). Fix in hud.js broadcast mode: the race-order tower
+compresses further (20px rows, BAL abbreviation so setup + gap never collide)
+and the minimap shrinks (224x148), so the circuit and the inset battle own
+more of the cover. Gameplay views keep full-size panels. QC: sim both
+circuits allFinished, CONSOLE_ERRORS [].

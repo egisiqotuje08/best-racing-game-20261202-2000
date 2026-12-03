@@ -203,20 +203,22 @@ export function drawTower(ctx, state, x, y) {
   // Broadcast view compresses the tower: order, setup and gap stay readable
   // while the chase inset owns the frame.
   const broadcast = state.camera && state.camera.zoom < 0.85;
-  const rowH = broadcast ? 24 : 30;
-  panel(ctx, x, y, 248, 34 + sorted.length * rowH);
-  text(ctx, 'RACE ORDER', x + 14, y + 19, '800 17px "Segoe UI", system-ui, sans-serif', HUD.accent);
+  const rowH = broadcast ? 20 : 30;
+  const headH = broadcast ? 28 : 34;
+  panel(ctx, x, y, 248, headH + sorted.length * rowH);
+  text(ctx, 'RACE ORDER', x + 14, y + (broadcast ? 15 : 19), `800 ${broadcast ? 15 : 17}px "Segoe UI", system-ui, sans-serif`, HUD.accent);
   sorted.forEach((car, i) => {
-    const rowY = y + 48 + i * rowH;
+    const rowY = y + headH + 14 + i * rowH;
     if (car.index === 0) {
       ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
-      ctx.fillRect(x + 6, rowY - 13, 236, 26);
+      ctx.fillRect(x + 6, rowY - (broadcast ? 10 : 13), 236, broadcast ? 20 : 26);
     }
     ctx.fillStyle = car.color;
-    ctx.fillRect(x + 12, rowY - 7, 14, 14);
-    text(ctx, `${i + 1} ${car.name} ${car.setupId}${car.pitted ? ' PIT' : ''}`, x + 34, rowY, '700 15px "Segoe UI", system-ui, sans-serif', HUD.text);
+    ctx.fillRect(x + 12, rowY - 6, broadcast ? 12 : 14, broadcast ? 12 : 14);
+    const setupLabel = broadcast && car.setupId === 'BALANCED' ? 'BAL' : car.setupId;
+    text(ctx, `${i + 1} ${car.name} ${setupLabel}${car.pitted ? ' PIT' : ''}`, x + 32, rowY, `700 ${broadcast ? 13 : 15}px "Segoe UI", system-ui, sans-serif`, HUD.text);
     const gap = state.phase === 'countdown' ? 'GRID' : i === 0 ? 'LEADER' : formatGap(gapToLeader(state, car));
-    text(ctx, car.finished ? formatRaceTime(car.finishTime) : gap, x + 234, rowY, '700 16px "Segoe UI", system-ui, sans-serif', HUD.muted, 'right');
+    text(ctx, car.finished ? formatRaceTime(car.finishTime) : gap, x + 234, rowY, `700 ${broadcast ? 14 : 16}px "Segoe UI", system-ui, sans-serif`, HUD.muted, 'right');
   });
 }
 
@@ -310,11 +312,14 @@ export function drawHud(ctx, state) {
   }
 
   drawSetupPayoff(ctx, state, 240);
-  drawMinimap(ctx, state, 1002, 22, 248, 164);
+  // Broadcast wide view: minimap and tower shrink so the circuit and the inset
+  // battle own the frame; gameplay views keep the full-size panels.
+  if (broadcast) drawMinimap(ctx, state, 1026, 22, 224, 148);
+  else drawMinimap(ctx, state, 1002, 22, 248, 164);
   // The finish panel owns the lower-right on the finish phase; the grip readout
   // would sit half under it, so it yields there.
   if (state.phase !== 'finish') drawGripReadout(ctx, state);
-  if (state.phase !== 'finish') drawTower(ctx, state, 1002, 210);
+  if (state.phase !== 'finish') drawTower(ctx, state, 1002, broadcast ? 196 : 210);
 
   panel(ctx, 16, VIEW.height - 118, 300, 102);
   text(ctx, tideLabel(state.tideLevel), 32, VIEW.height - 88, '800 22px "Segoe UI", system-ui, sans-serif', state.tideLevel > 0 ? '#7dd3fc' : HUD.text);
