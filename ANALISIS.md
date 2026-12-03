@@ -194,3 +194,36 @@ BT ≥0,80, margin rata-rata ≥+2,0, nol kalah margin ≥4, H2H incumbent ≥9/
 
 ## Submit ke-7 (3 Des 2026, R3 cutoff 21:00 WIB)
 Penantang dual-view: whole-track cover + chase-cam battle inset (POS 2/8, GAP +0.11s, 239 km/h) + championship 2 ronde (finish P1 1:27.67 margin 0,10 dtk, gelar 40 vs 37/36 PTS). Duel GLM 42: BT 0,9094 margin +3,86 bigLoss 0 H2H vs ke-6 12/12; pasca-revisi 24/24 BT 0,8583 +3,58. Ultratier Astra 9,2->8,8/10, prediksi WR ~0,69 rank ~120 (ke-6 R2 aktual 191/0,6713) — dominasi atas incumbent terbukti, belum prediksi rank 1; iterasi ke-8 untuk final bila slot tersedia. Dossier sha256 737beaa778929368dacabd9cc0f7afc74860b706c747c4f325b8f95af2cf9a7c (2x identik, RECHECK koordinator).
+
+## Submit ke-10 (3 Dec 2026) — setup payoff measured, not asserted
+
+Diagnosis (ultratier ke-9, C2 weakest at 9.5): the source advertised setup/track
+differences, but the contact sheet never showed those choices producing distinct
+corner or lap outcomes. A fixed-seed balance probe confirmed the flaw was real, not
+just presentational: with grip applied only off the dry line, the DRY setup was
+faster even in the flooded sector (flood S2 avg DRY 6.84 vs WET 6.94, seed 1), so
+the advertised WET advantage never converted into sector time.
+
+Fix: setup grip now binds in cornering everywhere. `CAR_SETUPS` carries dryGripMul,
+wetGripMul and dampMul (the damp dry band inside a flooded low zone); corner speed
+scales with sqrt(effective grip) in both the AI brake zones (`targetSpeedFor`) and
+the physics turn rate, via one shared `effectiveGripAt` in tide.js. Measured
+after tuning (autopilot probes, 7 seeds): DRY RIDGE best lap DRY fastest on every
+seed (seed 1: DRY 17.92 · BAL 18.33 · WET 18.75; DRY-setup cars sweep the top 4-5
+finishing places); TIDELINE best flooded S2 WET fastest on every seed (seed 1:
+WET 7.03 · BAL 7.32 · DRY 7.38), while Tideline best laps stay within ~0.4s across
+setups so the championship decider stays open. Field spread stays close without
+stronger rubber-banding: ridge 1.7-3.9s, tideline 2.6-5.2s, all cars finish.
+
+Evidence on the sheet: 02-start is now the DRY RIDGE opener in motion (different
+geometry from the Tideline cover, top-4 all DRY setups in the tower) with a SETUP
+PAYOFF panel whose numbers are computed by `measureSetupPayoff` in shots.js from
+same-seed autopilot probes at staging time — the verdict line is derived from the
+measurements. The cover runs the WET setup catching the brave DRY rival
+aquaplaning at the flooded hairpin (seed 19, score 83, aqua 0.44 at the shutter
+instant). C4 cleanup: the chase inset header no longer repeats the speed — km/h
+appears once in the inset (large figure) plus the main HUD. Tower gaps now use
+one leader reference speed, so gaps stay monotonic with race order. Brake boards
+(150/100/50) and flood gauges (0.6m/1.2m) enlarged per the ke-10 render patch and
+read clearly in 03-drift. QC: sim both circuits allFinished (seed 1 spreads
+4.07s / 2.65s), CONSOLE_ERRORS [], dossier regenerated twice byte-identical.

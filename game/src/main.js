@@ -1,7 +1,7 @@
 // TIDELINE GP — race loop: title, countdown, 4-lap race vs 7 rivals, laps, sectors, pit, championship finish.
 import { CAR_SETUPS, PHYSICS, RACERS, STEP, TOTAL_LAPS, VIEW, WALL_LAT, clamp, createSeededRandom } from './config.js';
 import { apexZoneAt, buildTrack, dryLatAt, locateOnTrack, sDelta, sectorIndexAt, trackPointAt, wrapS } from './track.js';
-import { aquaplaneCheck, gripForSurface, isOnDryLine, surfaceAt, tideLevelForLap } from './tide.js';
+import { aquaplaneCheck, effectiveGripAt, isOnDryLine, surfaceAt, tideLevelForLap } from './tide.js';
 import { applyWallScrape, createCarState, slipstreamBoost, stepCar } from './physics.js';
 import { aiInput, autopilotInput } from './ai.js';
 import { createInput, pointInRect } from './input.js';
@@ -221,7 +221,7 @@ export function stepRace(state, playerInput, dt = STEP) {
     const prevY = car.y;
     const setup = CAR_SETUPS[car.setupId];
     const surface = surfaceAt(state.track, car.s, car.lat, state.tideLevel);
-    let grip = gripForSurface(surface, setup) * tyreGripFactor(car);
+    let grip = effectiveGripAt(state.track, car.s, car.lat, state.tideLevel, setup) * tyreGripFactor(car);
     if (car.freshTyres && (surface === 'wet' || surface === 'deep')) grip *= 1.2;
     const aqua = aquaplaneCheck(car, surface);
     const slip = slipstreamBoost(state.cars, car);

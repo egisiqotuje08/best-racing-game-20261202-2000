@@ -117,18 +117,22 @@ export function brakeBoardDistances() {
 function drawBrakeBoards(ctx, track, tideLevel) {
   const hairpin = track.apexZones[0];
   for (const dist of brakeBoardDistances()) {
-    const p = trackPointAt(track, hairpin.s - dist * 3.1, -(ROAD_HALF_WIDTH + 30));
+    // Boards oversized so the 150/100/50 braking evidence stays legible on the wide cover frame.
+    const p = trackPointAt(track, hairpin.s - dist * 3.1, -(ROAD_HALF_WIDTH + 58));
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(-26, -17, 52, 34);
+    ctx.fillRect(-44, -28, 88, 56);
     ctx.fillStyle = '#dc2626';
-    ctx.fillRect(-26, -17, 52, 9);
+    ctx.fillRect(-44, -28, 88, 14);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-44, -28, 88, 56);
     ctx.fillStyle = '#0f172a';
-    ctx.font = '800 19px "Segoe UI", system-ui, sans-serif';
+    ctx.font = '800 30px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(dist), 0, 4);
+    ctx.fillText(String(dist), 0, 6);
     ctx.restore();
   }
   if (tideLevel > 0) {
@@ -155,21 +159,24 @@ function drawFloodGauges(ctx, track, tideLevel) {
     if (zone.kind === 'chicane' && tideLevel < 2) continue;
     const mid = (zone.from + zone.to) / 2;
     const depth = zone.kind === 'hairpin' && tideLevel >= 2 ? '1.2m' : '0.6m';
-    for (const lat of [-(ROAD_HALF_WIDTH + 18), ROAD_HALF_WIDTH + 18]) {
+    for (const lat of [-(ROAD_HALF_WIDTH + 34), ROAD_HALF_WIDTH + 34]) {
       const p = trackPointAt(track, mid, lat);
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(-3, -16, 6, 32);
+      ctx.fillRect(-4, -20, 8, 40);
       ctx.fillStyle = '#2563eb';
-      ctx.fillRect(-3, 0, 6, 16);
+      ctx.fillRect(-4, 0, 8, 20);
       ctx.fillStyle = '#0f2748';
-      ctx.fillRect(-24, -34, 48, 18);
+      ctx.fillRect(-32, -44, 64, 22);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-32, -44, 64, 22);
       ctx.fillStyle = '#7dd3fc';
-      ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
+      ctx.font = '800 16px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(depth, 0, -24);
+      ctx.fillText(depth, 0, -32);
       ctx.restore();
     }
   }
@@ -249,7 +256,7 @@ function drawGantry(ctx, track) {
   ctx.fillText('TIDELINE GP', 0, -10);
   ctx.fillStyle = '#facc15';
   ctx.font = '800 17px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText('8 CARS · 4 LAPS · 2 TIDES', 0, 19);
+  ctx.fillText(track.id === 'DRY_RIDGE' ? '8 CARS · 4 LAPS · ROUND 1' : '8 CARS · 4 LAPS · 2 TIDES', 0, 19);
   ctx.restore();
 }
 
@@ -333,7 +340,7 @@ function drawLagoon(ctx, track, time) {
   ctx.fillStyle = '#f8fafc';
   ctx.font = '800 17px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('LAGOON', l.x, l.y + 5);
+  ctx.fillText('LAGOON', l.x + 34, l.y + 40);
 }
 
 function drawScenery(ctx, track, time) {

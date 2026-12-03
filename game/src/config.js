@@ -17,10 +17,14 @@ export const TIDE_LEVELS = [
   { level: 2, name: 'FULL FLOOD', forecast: 'TIDE 2/2 FULL FLOOD' },
 ];
 
+// Setup trade-offs bind in cornering, not just top speed: dryGripMul scales dry-corner
+// grip, wetGripMul scales wet/deep grip, and dampMul scales grip on the damp dry band
+// inside a flooded low zone. Corner speed follows sqrt(grip), so DRY wins dry corners
+// and straights while WET wins the flooded hairpin sector — measured in the balance probes.
 export const CAR_SETUPS = {
-  WET: { id: 'WET', topMul: 0.96, wetGripMul: 1.18, blurb: 'wet grip +18%, top -4%' },
-  DRY: { id: 'DRY', topMul: 1.06, wetGripMul: 0.88, blurb: 'top +6%, wet grip -12%' },
-  BALANCED: { id: 'BALANCED', topMul: 1.0, wetGripMul: 1.0, blurb: 'no trade-off' },
+  WET: { id: 'WET', topMul: 0.96, dryGripMul: 0.94, wetGripMul: 1.22, dampMul: 1.06, blurb: 'wet grip +22%, dry grip -6%, top -4%' },
+  DRY: { id: 'DRY', topMul: 1.06, dryGripMul: 1.06, wetGripMul: 0.84, dampMul: 0.62, blurb: 'top +6%, dry grip +6%, wet grip -16%' },
+  BALANCED: { id: 'BALANCED', topMul: 1.0, dryGripMul: 1.0, wetGripMul: 1.0, dampMul: 0.8, blurb: 'no trade-off' },
 };
 export const SETUP_ORDER = ['WET', 'BALANCED', 'DRY'];
 

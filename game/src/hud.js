@@ -133,7 +133,9 @@ export function playerPosition(state) {
 export function gapToLeader(state, car) {
   const leader = [...state.cars].sort((a, b) => b.progress - a.progress)[0];
   if (car === leader) return 0;
-  return (leader.progress - car.progress) / Math.max(120, Math.abs(car.speed));
+  // One reference speed (the leader's) for every car, so tower gaps stay
+  // monotonic with race order instead of shrinking for fast-but-behind cars.
+  return (leader.progress - car.progress) / Math.max(160, Math.abs(leader.speed));
 }
 
 export function drawMinimap(ctx, state, x, y, w, h) {
@@ -218,6 +220,34 @@ export function drawTower(ctx, state, x, y) {
   });
 }
 
+// Setup payoff panel: measured sector/lap consequences of the setup choice, filled
+// by the staging probes in shots.js from real autopilot sims at the same seed.
+// The verdict line is derived from those measurements, never written by hand.
+export function setupPayoffLines(payoff) {
+  const fmt = (v) => formatRaceTime(v);
+  const delta = (v, best) => (v <= best + 0.005 ? fmt(v) : `+${(v - best).toFixed(2)}`);
+  const ridgeBest = Math.min(payoff.ridgeLap.DRY, payoff.ridgeLap.BALANCED, payoff.ridgeLap.WET);
+  const floodBest = Math.min(payoff.floodS2.DRY, payoff.floodS2.BALANCED, payoff.floodS2.WET);
+  const ridgeWinner = ['DRY', 'BALANCED', 'WET'].find((id) => payoff.ridgeLap[id] === ridgeBest);
+  const floodWinner = ['DRY', 'BALANCED', 'WET'].find((id) => payoff.floodS2[id] === floodBest);
+  return {
+    ridge: `DRY RIDGE LAP  DRY ${delta(payoff.ridgeLap.DRY, ridgeBest)} · BAL ${delta(payoff.ridgeLap.BALANCED, ridgeBest)} · WET ${delta(payoff.ridgeLap.WET, ridgeBest)}`,
+    flood: `TIDELINE FLOOD S2  WET ${delta(payoff.floodS2.WET, floodBest)} · BAL ${delta(payoff.floodS2.BALANCED, floodBest)} · DRY ${delta(payoff.floodS2.DRY, floodBest)}`,
+    verdict: `${ridgeWinner} WINS THE RIDGE · ${floodWinner} WINS THE FLOOD`,
+  };
+}
+
+export function drawSetupPayoff(ctx, state) {
+  if (!state.setupPayoff) return;
+  const lines = setupPayoffLines(state.setupPayoff);
+  panel(ctx, 16, 240, 486, 152);
+  text(ctx, 'SETUP PAYOFF · SAME SEED · REAL SIM', 32, 266, '800 19px "Segoe UI", system-ui, sans-serif', HUD.accent);
+  text(ctx, lines.ridge, 32, 298, '800 17px "Segoe UI", system-ui, sans-serif', HUD.text);
+  text(ctx, lines.flood, 32, 326, '800 17px "Segoe UI", system-ui, sans-serif', '#7dd3fc');
+  text(ctx, lines.verdict, 32, 356, '800 19px "Segoe UI", system-ui, sans-serif', '#4ade80');
+  text(ctx, 'autopilot probes · best lap + flooded-sector times', 32, 378, '700 13px "Segoe UI", system-ui, sans-serif', HUD.muted);
+}
+
 export function drawHud(ctx, state) {
   const player = state.cars[0];
   const pos = playerPosition(state);
@@ -276,8 +306,11 @@ export function drawHud(ctx, state) {
     text(ctx, state.track.id === 'DRY_RIDGE' ? 'FINAL LAP — DRY RIDGE' : bannerTotal > 0.05 ? `BRAKE EARLY −${bannerTotal.toFixed(2)}s AT FLOODED HAIRPIN` : 'FINAL LAP — FLOODED HAIRPIN: BRAKE EARLY', 640, 39, '800 21px "Segoe UI", system-ui, sans-serif', '#ffffff', 'center');
   }
 
+  drawSetupPayoff(ctx, state);
   drawMinimap(ctx, state, 1002, 22, 248, 164);
-  drawGripReadout(ctx, state);
+  // The finish panel owns the lower-right on the finish phase; the grip readout
+  // would sit half under it, so it yields there.
+  if (state.phase !== 'finish') drawGripReadout(ctx, state);
   if (state.phase !== 'finish') drawTower(ctx, state, 1002, 210);
 
   panel(ctx, 16, VIEW.height - 118, 300, 102);
@@ -408,7 +441,7 @@ export function drawTitle(ctx, state) {
     ctx.beginPath(); ctx.roundRect(btn.x, btn.y, btn.w, btn.h, 12); ctx.fill(); ctx.stroke();
     text(ctx, btn.id, btn.x + btn.w / 2, btn.y + 28, '800 22px "Segoe UI", system-ui, sans-serif', active ? '#0f172a' : HUD.text, 'center');
   }
-  text(ctx, 'WET grip+18% top-4% · BALANCED even · DRY top+6% wet-12%', 640, 540, '700 15px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
+  text(ctx, 'WET wet+22% dry-6% top-4% · BALANCED even · DRY top+6% dry+6% wet-16%', 640, 540, '700 15px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
 
   for (const btn of TITLE_BUTTONS.tracks) {
     const active = state.trackId === btn.id;

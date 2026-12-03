@@ -1,6 +1,7 @@
 // TIDELINE GP — rival AI: tide-aware dry line, braking zones, rubber band, brave aquaplane line.
-import { PHYSICS, clamp } from './config.js';
+import { CAR_SETUPS, PHYSICS, clamp } from './config.js';
 import { apexZoneAt, brakeZoneFor, dryLatAt, racingLatAt, trackPointAt } from './track.js';
+import { cornerSpeedFactor, effectiveGripAt } from './tide.js';
 import { headingErrorTo } from './physics.js';
 import { pitWindowOpen, shouldPit } from './pit.js';
 
@@ -26,11 +27,16 @@ export function dryLineTarget(track, s, tideLevel, car) {
 }
 
 export function targetSpeedFor(car, track, tideLevel, rubber) {
-  let brake = PHYSICS.brakeDecel * 0.92;
+  // Setup grip binds here: the limiting corner ahead is priced with the car's own
+  // effective grip (dry corners favor DRY, the damp flooded band favors WET), and
+  // braking force scales with the same grip the physics step applies.
+  const setup = CAR_SETUPS[car.setupId];
+  const gripAhead = effectiveGripAt(track, car.s + 130, car.lat, tideLevel, setup);
+  let brake = PHYSICS.brakeDecel * 0.92 * (0.62 + 0.38 * clamp(gripAhead, 0.3, 1.2));
   if (car.brave > 0.8 && tideLevel >= 2) brake *= 0.52;
   else if (car.brave > 0.4) brake *= 0.9;
   const allowed = brakeZoneFor(track, car.s, brake);
-  let target = allowed * car.skill * rubber;
+  let target = allowed * cornerSpeedFactor(gripAhead) * car.skill * rubber;
   if (tideLevel > 0) {
     const zone = apexZoneAt(track, car.s + 150);
     if (zone) target *= 0.86;

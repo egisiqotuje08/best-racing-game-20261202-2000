@@ -7,15 +7,16 @@ import { drawFx } from './fx.js';
 import { drawWorld, makeCamera, worldToScreen } from './render.js';
 import { brakeEarlyTotalGainSeconds } from './hud.js';
 
-// Battle readout inset: position, gap, and speed are calculated from live progress so
-// decisive numbers remain legible without relying on the small edge HUD panel.
+// Battle readout inset: position and gap are calculated from live progress. Speed
+// appears once in the inset — the large bottom-right figure — so the header stays
+// a clean battle line instead of repeating the same km/h three times on the cover.
 export function chaseBattleLine(state) {
   const order = [...state.cars].sort((a, b) => b.progress - a.progress);
   const player = state.cars[0];
   const pos = order.indexOf(player) + 1;
   const leader = order[0];
-  const gap = pos === 1 ? 'LEADER' : `GAP +${Math.max(0, (leader.progress - player.progress) / Math.max(120, Math.abs(player.speed))).toFixed(2)}s`;
-  return `POS ${pos}/8 · ${gap} · ${speedToKmh(player.speed)} km/h`;
+  const gap = pos === 1 ? 'LEADER' : `GAP +${Math.max(0, (leader.progress - player.progress) / Math.max(160, Math.abs(leader.speed))).toFixed(2)}s`;
+  return `POS ${pos}/8 · ${gap}`;
 }
 
 // The inset sits over the empty infield grass inside the loop, never over the road

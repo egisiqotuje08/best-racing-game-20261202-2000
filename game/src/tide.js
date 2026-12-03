@@ -35,7 +35,24 @@ export function surfaceAt(track, s, lat, tideLevel) {
 export function gripForSurface(surface, setup) {
   const base = SURFACE_GRIP[surface] ?? 1;
   if (surface === 'wet' || surface === 'deep') return base * setup.wetGripMul;
+  if (surface === 'dry') return base * setup.dryGripMul;
   return base;
+}
+
+// Effective grip at a point: inside a flooded low zone the "dry" band is only damp,
+// so the setup's dampMul applies there too. This is what makes WET faster through the
+// flooded hairpin sector even on the dry line, while DRY keeps its dry-corner edge.
+export function effectiveGripAt(track, s, lat, tideLevel, setup) {
+  const surface = surfaceAt(track, s, lat, tideLevel);
+  let grip = gripForSurface(surface, setup);
+  if (tideLevel > 0 && surface === 'dry' && inLowZone(track, s)) grip *= setup.dampMul;
+  return grip;
+}
+
+// Corner speed scales with sqrt(grip): the same factor the AI brake zones and the
+// physics turn rate feel, so setup choices change real sector times.
+export function cornerSpeedFactor(grip) {
+  return Math.sqrt(clamp(grip, 0.3, 1.3));
 }
 
 export function aquaplaneCheck(car, surface) {

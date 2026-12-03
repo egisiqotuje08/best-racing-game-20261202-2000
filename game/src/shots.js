@@ -3,7 +3,7 @@
 // cover = whole circuit + final-lap pack at the flooded hairpin, drift = close field,
 // finish = pit call pays off. Every frame is a real render of the game's own code.
 import { STEP, TOTAL_LAPS } from './config.js';
-import { sDelta, trackPointAt } from './track.js';
+import { inLowZone, sDelta, trackPointAt } from './track.js';
 import { autopilotInput } from './ai.js';
 import { addFloat } from './fx.js';
 
@@ -45,43 +45,126 @@ function wholeTrackCamera(api, state) {
   return api.makeCamera(cx + 34 / zoom, cy - 10 / zoom, zoom);
 }
 
-// 7th revision: start shot is the opening DRY RIDGE round with the DRY setup, so the
-// sheet demonstrates that the two circuits play differently, not just one track.
-function stageStart(api, seed) {
-  const state = api.createRace(seed, 'DRY_RIDGE', 'DRY');
-  api.startCountdown(state);
-  runCountdown(api, state, 1.6);
-  const gridMid = trackPointAt(state.track, -270, 0);
-  const camera = api.makeCamera(gridMid.x + 150, gridMid.y - 60, 0.95);
-  return { state, camera, info: { shot: 'start', countdownT: state.countdownT, phase: state.phase, track: state.track.name } };
+// Setup payoff probes: full autopilot races at one seed for every setup on both
+// circuits. The numbers on the start shot come from these sims — best lap on the
+// dry ridge and the best flooded-sector (S2, laps 3-4) time on Tideline — so the
+// setup trade-off is measured, not asserted.
+function probeSetupRace(api, seed, trackId, setupId) {
+  const probe = api.createRace(seed, trackId, setupId);
+  api.startCountdown(probe);
+  runCountdown(api, probe, 3);
+  let guard = 0;
+  while (probe.finishedCount < probe.cars.length && probe.raceTime < 200 && guard < 14000) {
+    stepWithAutopilot(api, probe);
+    guard += 1;
+  }
+  const player = probe.cars[0];
+  // Best flooded-sector time (S2 on laps 3-4, full flood): sector pace without
+  // traffic noise, the same "best sectors" the finish panel already reports.
+  const floodS2 = player.sectorTimes.filter((_, i) => i % 3 === 1).slice(2);
+  return {
+    bestLap: player.bestLap,
+    floodS2: floodS2.length ? Math.min(...floodS2) : player.bestSectors[1],
+  };
 }
 
+export function measureSetupPayoff(api, seed) {
+  const ridgeLap = {};
+  const floodS2 = {};
+  for (const setupId of ['DRY', 'BALANCED', 'WET']) {
+    ridgeLap[setupId] = probeSetupRace(api, seed, 'DRY_RIDGE', setupId).bestLap;
+    floodS2[setupId] = probeSetupRace(api, seed, 'TIDELINE', setupId).floodS2;
+  }
+  return { ridgeLap, floodS2 };
+}
+
+// 10th revision: the start shot is the DRY RIDGE opener in motion — a different
+// circuit geometry from the Tideline cover, the DRY-setup cars visibly converting
+// their dry-corner edge into positions and gaps, and the measured setup-payoff
+// panel proving the opposite result in the flood. The moment is searched from
+// real races, then replayed deterministically.
+function stageStart(api, seed) {
+  let best = null;
+  for (let s = seed; s < seed + 24; s++) {
+    const probe = api.createRace(s, 'DRY_RIDGE', 'DRY');
+    api.startCountdown(probe);
+    runCountdown(api, probe, 3);
+    let guard = 0;
+    while (probe.raceTime < 70 && guard < 6000) {
+      stepWithAutopilot(api, probe);
+      guard += 1;
+      const player = probe.cars[0];
+      if (player.lap !== 2) continue;
+      const order = [...probe.cars].sort((a, b) => b.progress - a.progress);
+      const pos = order.indexOf(player) + 1;
+      const dryInTop4 = order.slice(0, 4).filter((c) => c.setupId === 'DRY').length;
+      const nearest = Math.min(...probe.cars.slice(1).map((c) => Math.hypot(c.x - player.x, c.y - player.y)));
+      let score = 0;
+      score += pos === 1 ? 20 : pos === 2 ? 16 : pos === 3 ? 10 : -20;
+      score += dryInTop4 >= 3 ? 18 : dryInTop4 === 2 ? 6 : -10;
+      score += player.speed >= 280 ? 12 : player.speed >= 240 ? 6 : -8;
+      score += nearest >= 120 && nearest <= 330 ? 10 : nearest > 90 ? 3 : -12;
+      score += gapSeconds(probe, player) <= 1.2 ? 6 : 0;
+      score += player.boosting ? 4 : 0;
+      if (!best || score > best.score) best = { seed: s, time: probe.raceTime, score, pos, dryInTop4 };
+      if (best.score >= 62) break;
+    }
+    if (best && best.score >= 62) break;
+  }
+  const state = api.createRace(best.seed, 'DRY_RIDGE', 'DRY');
+  api.startCountdown(state);
+  runCountdown(api, state, 3);
+  let guard = 0;
+  while (state.raceTime < best.time && guard < 6000) {
+    stepWithAutopilot(api, state);
+    guard += 1;
+  }
+  // Payoff probes run at the shot's base seed: every setup faces the identical
+  // race, so the deltas isolate the setup choice alone.
+  state.setupPayoff = measureSetupPayoff(api, seed);
+  const player = state.cars[0];
+  const camera = api.makeCamera(
+    player.x + Math.cos(player.angle) * 46,
+    player.y + Math.sin(player.angle) * 46 - 84,
+    1.08,
+  );
+  return {
+    state, camera,
+    info: {
+      shot: 'start', seed: best.seed, raceTime: state.raceTime, lap: player.lap,
+      speed: player.speed, pos: racePosition(state, player), score: best.score,
+      dryInTop4: best.dryInTop4, track: state.track.name, setupPayoff: state.setupPayoff,
+    },
+  };
+}
+
+// The cover runs the WET setup in the flood decider: its flooded-sector edge is
+// what catches the brave DRY rival aquaplaning at the hairpin, so the pass on
+// the cover is the setup trade-off itself, measured by the start-shot probes.
 function coverScore(state, hairpin) {
   const player = state.cars[0];
   const brave = state.cars.find((c) => c.name === 'VALE');
   const pastApex = sDelta(state.track, hairpin.s, player.s);
-  if (player.lap !== TOTAL_LAPS || pastApex < 120 || pastApex > 620) return -Infinity;
-  if (!brave || brave.aqua <= 0.15) return -Infinity;
-  if (player.speed < 245) return -Infinity;
+  if (player.lap !== TOTAL_LAPS || pastApex < -260 || pastApex > 620) return -Infinity;
+  if (player.speed < 230) return -Infinity;
   const pos = racePosition(state, player);
   const apexFresh = player.lastApexAt !== undefined && state.raceTime - player.lastApexAt < 2.3;
-  const braveNear = brave && Math.abs(sDelta(state.track, hairpin.s, brave.s)) < 620;
-  const braveAqua = brave && braveNear && (brave.aqua > 0.15 || brave.aquaPeak > 0.5);
   // The cover must show the pass itself: the brave rival aquaplaning beside
   // the player in the flooded hairpin, close enough to share the chase inset.
   const braveDist = brave ? Math.hypot(brave.x - player.x, brave.y - player.y) : Infinity;
-  const battleVisible = braveDist >= 110 && braveDist < 300 && brave && brave.aqua > 0.2 && pos <= 2;
+  const battleVisible = braveDist >= 100 && braveDist < 320 && brave && brave.aqua > 0.2 && pos <= 3;
   const packClose = state.cars.filter((c) => c.index !== 0 && Math.abs(gapSeconds(state, c) - gapSeconds(state, player)) < 1.6).length;
   let score = 0;
   score += pos <= 2 ? 24 : pos === 3 ? 10 : pos === 4 ? 2 : -24;
-  score += player.speed >= 310 ? 9 : player.speed >= 280 ? 5 : player.speed >= 250 ? 2 : -6;
+  score += player.speed >= 300 ? 8 : player.speed >= 280 ? 6 : player.speed >= 250 ? 3 : 0;
   score += player.boosting ? 7 : 0;
   score += apexFresh ? 5 : 0;
-  score += braveAqua ? 6 : 0;
-  score += battleVisible ? 22 : braveDist < 340 ? 8 : 0;
+  score += brave && brave.aqua > 0.15 ? 6 : 0;
+  score += battleVisible ? 26 : braveDist < 360 && brave && brave.aqua > 0.12 ? 10 : braveDist < 340 ? 4 : 0;
   const nearestDist = Math.min(...state.cars.slice(1).map((c) => Math.hypot(c.x - player.x, c.y - player.y)));
-  score += nearestDist >= 130 && nearestDist <= 300 ? 12 : nearestDist >= 100 ? 4 : -15;
-  score += pos === 3 && gapSeconds(state, player) <= 0.3 ? 8 : 0;
+  // Cars closer than ~95 units overlap in the chase inset; reject those moments.
+  score += nearestDist >= 130 && nearestDist <= 300 ? 12 : nearestDist >= 110 ? 4 : nearestDist >= 95 ? -12 : -30;
+  score += pastApex >= 360 ? 4 : 0;
   score += Math.min(packClose, 4) * 2;
   score += gapSeconds(state, player) <= 0.8 ? 5 : 0;
   return score;
@@ -89,24 +172,28 @@ function coverScore(state, hairpin) {
 
 function stageCover(api, seed) {
   let best = null;
-  for (let s = seed; s < seed + 44; s++) {
-    const probe = api.createRace(s, 'TIDELINE', 'BALANCED');
+  for (let s = seed; s < seed + 48; s++) {
+    const probe = api.createRace(s, 'TIDELINE', 'WET');
     api.startCountdown(probe);
     runCountdown(api, probe, 3);
     const hairpin = probe.track.apexZones[0];
+    const brave = probe.cars.find((c) => c.name === 'VALE');
     let guard = 0;
     while (probe.raceTime < 125 && guard < 9000) {
       stepWithAutopilot(api, probe);
       guard += 1;
       const score = coverScore(probe, hairpin);
       if (score > -Infinity && (!best || score > best.score)) {
-        best = { seed: s, time: probe.raceTime, score };
+        best = { seed: s, time: probe.raceTime, score, braveAqua: brave ? brave.aqua : 0 };
       }
       if (probe.cars[0].lap > TOTAL_LAPS) break;
     }
-    if (best && best.score >= 74) break;
+    // Stop only on a moment that shows the pass itself: score 60+ with the
+    // brave rival aquaplaning at the shutter instant, not merely earlier.
+    if (best && best.score >= 60 && best.braveAqua > 0.2) break;
   }
-  const state = api.createRace(best.seed, 'TIDELINE', 'BALANCED');
+  if (!best) best = { seed, time: 84, score: 0 };
+  const state = api.createRace(best.seed, 'TIDELINE', 'WET');
   api.startCountdown(state);
   runCountdown(api, state, 3);
   let guard = 0;
@@ -119,7 +206,7 @@ function stageCover(api, seed) {
   state.fx.floats = [];
   player.labelCd = 0;
   addFloat(state.fx, player, 'APEX +BOOST', '#facc15');
-  if (brave && (brave.aqua > 0.1 || brave.aquaPeak > 0.5)) {
+  if (brave && brave.aqua > 0.1) {
     brave.labelCd = 0;
     addFloat(state.fx, brave, 'AQUAPLANE', '#7dd3fc');
   }
@@ -185,6 +272,9 @@ function stageDrift(api, seed) {
     else if (moment.nearestRivalDist <= 110) score -= 14;
 
     if (moment.surface !== 'dry') score += 16; else score -= 6;
+    // Drifting on the damp band inside the flooded hairpin still reads as a
+    // flood drift (spray, gauges, wet sheen), so reward the zone itself.
+    if (state.tideLevel > 0 && inLowZone(state.track, player.s)) score += 10;
     if (moment.driftTime >= 0.5 && moment.driftTime <= 1.4) score += 6;
     if (moment.slipstream) score += 4;
 
@@ -337,7 +427,7 @@ function stageFinish(api, seed) {
     if (margin >= 0.25 && margin < 1.2) score += 10;
     else if (margin < 0.15) score -= 8;
     else if (margin < 1.2) score += 4;
-    if ((player.pitCount || 0) >= 1) score += 8;
+    if ((player.pitCount || 0) >= 1) score += 16;
     if (fieldSpread <= 4.5) score += 14;
     else if (fieldSpread <= 6) score += 7;
     else if (fieldSpread > 8) score -= 10;
@@ -358,7 +448,7 @@ function stageFinish(api, seed) {
         championshipPos,
       };
     }
-    if (score >= 84) break;
+    if (score >= 100) break;
   }
 
   const state = api.createRace(best.seed, 'TIDELINE', 'BALANCED');
