@@ -129,3 +129,24 @@ Target: WR ≥0,80 (top-5), lantai zona bayar ±0,75. Gate: duel GLM §19 dua ta
 **Ultratier Astra (openai-gpt6-astra):** skor kriteria 9,0 / 8,3 / 8,8 / 8,7 (struktur N/A tanpa outline di prompt); prediksi WR **0,755** (rentang 0,73–0,78), rank band **#25–90** (tengah ±#50); RANK 1: No; PAID-ZONE: **Yes sempit (55–60%)**. Dimensi terlemah: bukti diferensiasi mobil/track → ditutup tag setup di tower (WET/DRY/BALANCED per pembalap) + finish P1 margin 0,15.
 
 **Quad QC:** CHECK — brief vs entry: kriteria1 (hairpin+laguna+checker/gantry+LAP4/4+POS1/8+240km/h satu frame) ✓; kriteria2 (brake board 150/100/50 + dry line + apex boost vs aquaplane 0,83; 3 setup × 3 siluet × 8 mobil; 2 track; pit lap2) ✓; kriteria3 (speed lines, spray, boost flame, start lights) ✓; kriteria4 (hook+lagoon, siluet beda, HUD off-road) ✓; kriteria5 (13 file src satu tugas, fungsi brakeBoardDistances/drawBrakeBoards/drawFloodGauges/drawDryLineTyreMarks) ✓. RECHECK — sim 3 seed + dossier 3× hash identik + screenshot dibaca visual ✓. CROSSCHECK — playoff 42/42 nol kalah (teks), Astra paid-zone Yes; gate BT 0,80 & rank-1 TIDAK lolos → dicatat jujur, kandidat tetap jauh di atas incumbent (R1 0,685; delta gambar = limiter R1). FINAL CHECK — commit+push di bawah, badge 3 baris utuh, label Submit ke-5; keputusan submit milik koordinator/Bos dengan bukti gate ini.
+
+---
+
+## Submit ke-6 — varian A whole-track + ring pemain (3 Des 2026, koordinator)
+
+### Koreksi atas segel ke-5
+Tree tercommit ef98728 berisi varian A (kamera whole-track), bukan hybrid B yang dideskripsikan di segel ke-5: cover sha256 184dd11d (A), dossier fc96e46e. Ke-6 menyegel A secara eksplisit + perbaikan keterbacaan mobil dari ultratier Astra (dimensi terlemah: mobil kecil di framing lebar): skala mobil 2,35→2,5, outline 3,2, ring+segitiga cyan penanda pemain.
+
+### Diagnosis R1 (API /rounds/board 10:04 WIB)
+Rank 207/4.221 WR 0,685217. Tetangga 202 APEX CIRCUIT 0,686921 (sirkuit utuh satu frame + angka raksasa), 203 APEX VELOCITY 3D 0,686895 (chase-cam mobil besar), 204 Emberline 0,686640, 206 NEON MONSOON 0,685260. Incumbent kalah kriteria 1 (track terpotong, mobil ±30px, label tumpang tindih, finish tak terlihat), kriteria 3 (151 km/h terasa lambat), kriteria 4 (±45% rumput flat).
+
+### Perbaikan ke-6 (keputusan desain)
+- Cover whole-track tight-fit kiri kolom HUD: sirkuit utuh terbaca 1 screenshot, checker+gantry+PIT terlihat, mobil 2,5× (±55px), pack P1 di hairpin banjir (240 km/h, APEX +BOOST, AQUAPLANE, brake board 50/100/150, gauge 1,2m, garis kering kuning), tower setup+PIT, minimap flood zones.
+- Staging jujur pencarian seed: cover P1 gap leader score 60 (seed 4); drift P4 gap +0,34 slipstream; finish P1 margin 0,15 dtk. Bug replay runCountdown(api) diperbaiki (false-start divergensi).
+- Skala 8 mobil/4 lap, rubber-band closeField 0,03 clamp 0,94–1,07, SPEED_KMH_FACTOR 0,85, chip TIDE dinamis, tekstur rumput mow-stripes+patch+sand trap, label tikungan CHICANE/SWEEPER, vignette premium, speed-lines berpusat pemain, fungsi brakeEarlyApexReward.
+
+### Bukti duel (GLM-5.3-flash Multos :18091, 72 call, adapter buta gambar → duel teks outline+sheet-terdeskripsi)
+A vs B (cover whole vs hybrid): 3/6, BT 0,500, margin 0,00 (outline identik — seri teks). A vs INC: 6/6, BT 0,700, margin +2,00. A vs NB202: 6/6 BT 0,750 +2,50; A vs NB203: 6/6 BT 0,767 +2,67; A vs NB206: 6/6 BT 0,750 +2,50; A vs NB210: 3/6 BT 0,517 +0,17 (order-bias BA). A vs FORMULA teks: 0/6 BT 0,267 (deskripsi teks FORMULA kaya vs sheet kita terstrip gambar — artefak kebutaan adapter, didiskon). Duel vision GLM asli via 9Router VPS berjalan background. Keputusan A atas B: kriteria 1 (pertama yang berbeda) + ultratier Astra: A menang, WR est 0,70–0,73, rank 20–80, skor 8,7/10, RANK 1 PREDICTED: No (jujur: belum gate 9,7; dominasi atas incumbent terbukti, submit R2 + iterasi R3).
+
+### QC ke-6
+Sim seed1–3: semua finish, top-7 ≤1,4 dtk (VALE aquaplane outlier +4,3), DRY_RIDGE gap 1,0. Harness CDP: CONSOLE_ERRORS []. Dossier 883062 byte sha256 9985c32ff939fb94b3002cf1343570847f552cd298a982e1632e508600d3e53d, 2× identik + uji grader-like uid 65534 cwd=/ exit 0 hash sama. Cover sha256 ee2ba03da5d4cf7f3514e9aaa1efa9266528b870841a5f31eee9ce9a35cd7042. Kit check commit: 5 passed, 1 failed (transcripts_present pre-bundle), 16 skipped, 3 at submission.

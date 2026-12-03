@@ -449,9 +449,18 @@ export function drawCarShape(ctx, car, time) {
   ctx.save();
   ctx.translate(car.x, car.y);
   ctx.rotate(car.angle);
-  ctx.scale(2.35, 2.35);
+  ctx.scale(2.5, 2.5);
   ctx.fillStyle = 'rgba(2, 8, 20, 0.35)';
   ctx.beginPath(); ctx.ellipse(3, 5, 26, 13, 0, 0, Math.PI * 2); ctx.fill();
+  if (car.index === 0) {
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.ellipse(0, 0, 31, 17, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#22d3ee';
+    ctx.beginPath();
+    ctx.moveTo(0, -26); ctx.lineTo(-6, -36); ctx.lineTo(6, -36);
+    ctx.closePath(); ctx.fill();
+  }
 
   if (car.boosting) {
     const flick = 14 + Math.sin(time * 46 + car.index * 3) * 5;
@@ -472,7 +481,7 @@ export function drawCarShape(ctx, car, time) {
 
   ctx.fillStyle = car.color;
   ctx.strokeStyle = car.dark;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 3.2;
   if (car.silhouette === 'wedge') {
     ctx.beginPath();
     ctx.moveTo(26, 0); ctx.lineTo(8, -9); ctx.lineTo(-10, -11); ctx.lineTo(-22, -13);
