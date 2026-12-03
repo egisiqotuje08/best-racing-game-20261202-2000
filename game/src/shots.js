@@ -189,7 +189,10 @@ function coverScore(state, hairpin) {
   const battleVisible = braveDist >= 100 && braveDist < 320 && brave && brave.aqua > 0.2 && pos <= 3;
   const packClose = state.cars.filter((c) => c.index !== 0 && Math.abs(gapSeconds(state, c) - gapSeconds(state, player)) < 1.6).length;
   let score = 0;
-  score += pos <= 2 ? 24 : pos === 3 ? 10 : pos === 4 ? 2 : -24;
+  // A P2 battle a tenth behind the leader proves the skill ceiling better than
+  // a settled lead: the pass is visibly being earned at the shutter instant.
+  const gap = gapSeconds(state, player);
+  score += pos === 2 && gap <= 0.35 ? 32 : pos <= 2 ? 24 : pos === 3 ? 10 : pos === 4 ? 2 : -24;
   score += player.speed >= 300 ? 8 : player.speed >= 280 ? 6 : player.speed >= 250 ? 3 : 0;
   score += player.boosting ? 7 : 0;
   score += apexFresh ? 5 : 0;
@@ -222,9 +225,9 @@ function stageCover(api, seed) {
       }
       if (probe.cars[0].lap > TOTAL_LAPS) break;
     }
-    // Stop only on a moment that shows the pass itself: score 60+ with the
-    // brave rival aquaplaning at the shutter instant, not merely earlier.
-    if (best && best.score >= 60 && best.braveAqua > 0.2) break;
+    // Stop only on a moment that shows the pass itself: a top-scoring battle
+    // with the brave rival aquaplaning at the shutter instant, not merely earlier.
+    if (best && best.score >= 92 && best.braveAqua > 0.2) break;
   }
   if (!best) best = { seed, time: 84, score: 0 };
   const state = api.createRace(best.seed, 'TIDELINE', 'WET');
@@ -467,9 +470,16 @@ function stageFinish(api, seed) {
     else if (fieldSpread > 8) score -= 10;
     if (speedAtFinish <= 330) score += 10; else score -= 10;
     // 7th finisher: season victory is a decisive finish narrative, so seeds that award the
-    // championship to the player are strongly prioritized.
+    // championship to the player are strongly prioritized. A thin championship
+    // margin reads as a title fought for, not a formality.
+    const championshipMargin = championshipPos === 1 && championshipStandings.length > 1
+      ? championshipStandings[0].total - championshipStandings[1].total
+      : 99;
     if (championshipPos === 1) score += 36;
     else if (championshipPos === 2) score += 2;
+    if (championshipMargin <= 8) score += 14;
+    else if (championshipMargin <= 14) score += 5;
+    else if (championshipMargin > 20) score -= 8;
 
     if (!best || score > best.score) {
       best = {
@@ -480,9 +490,10 @@ function stageFinish(api, seed) {
         pit: player.pitCount || 0,
         fieldSpread,
         championshipPos,
+        championshipMargin,
       };
     }
-    if (score >= 100) break;
+    if (score >= 114) break;
   }
 
   const state = api.createRace(best.seed, 'TIDELINE', 'BALANCED');
@@ -517,6 +528,7 @@ function stageFinish(api, seed) {
       stagedPit: best.pit,
       fieldSpread: best.fieldSpread,
       championshipPos: best.championshipPos,
+      championshipMargin: best.championshipMargin,
       playerFinished: player.finished,
       finishTime: player.finishTime,
       bestLap: player.bestLap,

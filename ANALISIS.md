@@ -272,3 +272,17 @@ already carries the live speed (no duplicate digits), and the tide panel
 drops its apex-total duplicate (banner + inset header carry it). The cover
 now reads: circuit + inset battle + one speed figure. Gameplay views keep
 every readout. QC: sim both circuits allFinished, CONSOLE_ERRORS [].
+
+## Submit ke-14 (3 Dec 2026) — finish staged as a fought title
+
+Ultratier Luna on ke-13: 9.5/10, weakest C2 (9.3) — autopilot probes prove
+balance better than they establish the human skill ceiling and race tension.
+Fix in shots.js staging: the finish search now rewards a thin championship
+margin, and found seed 6 — a photo finish (+0.08s over MIRA, +0.11s over
+KOBA) where the player's pit stop pays off (PIT 1, APEXx6 -1.58s from
+brake-early apexes) and the title is won by 3 points (YOU 18+25=43 vs KOBA
+25+15=40: the Dry Ridge winner beaten in the flood decider). The cover search
+also now prefers a P2 battle a tenth behind the leader; across 48 seeds the
+seed-19 P1 pass moment (score 83, brave rival aquaplaning at the shutter)
+remained the strongest, so the cover is unchanged. QC: sim both circuits
+allFinished, CONSOLE_ERRORS [].
