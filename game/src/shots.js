@@ -37,32 +37,40 @@ function wholeTrackCamera(api, state) {
   const b = state.track.bounds;
   const bw = b.maxX - b.minX;
   const bh = b.maxY - b.minY;
-  // Fit the whole circuit left of the HUD column: track recognisable in one frame,
-  // finish gantry visible, interface stays off the road.
-  const zoom = Math.min(1000 / (bw + 170), 780 / (bh + 170));
+  // Fit the whole circuit left of the HUD column, but keep the hairpin pack
+  // clear of the left HUD panels: the action must never sit under interface.
+  const zoom = Math.min(1010 / (bw + 150), 786 / (bh + 150));
   const cx = (b.minX + b.maxX) / 2;
   const cy = (b.minY + b.maxY) / 2;
-  return api.makeCamera(cx + 118 / zoom, cy - 14 / zoom, zoom);
+  return api.makeCamera(cx + 34 / zoom, cy - 10 / zoom, zoom);
 }
 
+// Revisi ke-7: shot start adalah ronde pembuka DRY RIDGE dengan setup DRY,
+// supaya sheet membuktikan dua sirkuit bermain berbeda, bukan satu trek saja.
 function stageStart(api, seed) {
-  const state = api.createRace(seed, 'TIDELINE', 'BALANCED');
+  const state = api.createRace(seed, 'DRY_RIDGE', 'DRY');
   api.startCountdown(state);
   runCountdown(api, state, 1.6);
-  const p = state.cars[0];
-  const camera = api.makeCamera(p.x + 110, p.y - 30, 1.2);
-  return { state, camera, info: { shot: 'start', countdownT: state.countdownT, phase: state.phase } };
+  const gridMid = trackPointAt(state.track, -270, 0);
+  const camera = api.makeCamera(gridMid.x + 150, gridMid.y - 60, 0.95);
+  return { state, camera, info: { shot: 'start', countdownT: state.countdownT, phase: state.phase, track: state.track.name } };
 }
 
 function coverScore(state, hairpin) {
   const player = state.cars[0];
   const brave = state.cars.find((c) => c.name === 'VALE');
   const pastApex = sDelta(state.track, hairpin.s, player.s);
-  if (player.lap !== TOTAL_LAPS || pastApex < 40 || pastApex > 620) return -Infinity;
+  if (player.lap !== TOTAL_LAPS || pastApex < 120 || pastApex > 620) return -Infinity;
+  if (!brave || brave.aqua <= 0.15) return -Infinity;
+  if (player.speed < 245) return -Infinity;
   const pos = racePosition(state, player);
   const apexFresh = player.lastApexAt !== undefined && state.raceTime - player.lastApexAt < 2.3;
   const braveNear = brave && Math.abs(sDelta(state.track, hairpin.s, brave.s)) < 620;
   const braveAqua = brave && braveNear && (brave.aqua > 0.15 || brave.aquaPeak > 0.5);
+  // The cover must show the pass itself: the brave rival aquaplaning beside
+  // the player in the flooded hairpin, close enough to share the chase inset.
+  const braveDist = brave ? Math.hypot(brave.x - player.x, brave.y - player.y) : Infinity;
+  const battleVisible = braveDist >= 110 && braveDist < 300 && brave && brave.aqua > 0.2 && pos <= 2;
   const packClose = state.cars.filter((c) => c.index !== 0 && Math.abs(gapSeconds(state, c) - gapSeconds(state, player)) < 1.6).length;
   let score = 0;
   score += pos <= 2 ? 24 : pos === 3 ? 10 : pos === 4 ? 2 : -24;
@@ -70,6 +78,10 @@ function coverScore(state, hairpin) {
   score += player.boosting ? 7 : 0;
   score += apexFresh ? 5 : 0;
   score += braveAqua ? 6 : 0;
+  score += battleVisible ? 22 : braveDist < 340 ? 8 : 0;
+  const nearestDist = Math.min(...state.cars.slice(1).map((c) => Math.hypot(c.x - player.x, c.y - player.y)));
+  score += nearestDist >= 130 && nearestDist <= 300 ? 12 : nearestDist >= 100 ? 4 : -15;
+  score += pos === 3 && gapSeconds(state, player) <= 0.3 ? 8 : 0;
   score += Math.min(packClose, 4) * 2;
   score += gapSeconds(state, player) <= 0.8 ? 5 : 0;
   return score;
@@ -77,7 +89,7 @@ function coverScore(state, hairpin) {
 
 function stageCover(api, seed) {
   let best = null;
-  for (let s = seed; s < seed + 6; s++) {
+  for (let s = seed; s < seed + 44; s++) {
     const probe = api.createRace(s, 'TIDELINE', 'BALANCED');
     api.startCountdown(probe);
     runCountdown(api, probe, 3);
@@ -92,7 +104,7 @@ function stageCover(api, seed) {
       }
       if (probe.cars[0].lap > TOTAL_LAPS) break;
     }
-    if (best && best.score >= 60) break;
+    if (best && best.score >= 74) break;
   }
   const state = api.createRace(best.seed, 'TIDELINE', 'BALANCED');
   api.startCountdown(state);
@@ -126,83 +138,233 @@ function stageCover(api, seed) {
 function stageDrift(api, seed) {
   let best = null;
   let bestFallback = null;
-  for (let s = seed; s < seed + 8 && !best; s++) {
-    const probe = api.createRace(s, 'TIDELINE', 'BALANCED');
+  let stopSearch = false;
+
+  function nearestRivalDistance(state, player) {
+    let nearest = Infinity;
+    for (const rival of state.cars) {
+      if (!rival || rival === player) continue;
+      const distance = Math.hypot(rival.x - player.x, rival.y - player.y);
+      if (distance < nearest) nearest = distance;
+    }
+    return nearest;
+  }
+
+  function makeMoment(state, raceSeed, steps) {
+    const player = state.cars[0];
+    return {
+      seed: raceSeed,
+      time: state.raceTime,
+      steps,
+      lap: player.lap,
+      drifting: player.drifting,
+      driftTime: player.driftTime,
+      surface: player.surface,
+      speed: player.speed,
+      pos: racePosition(state, player),
+      gap: gapSeconds(state, player),
+      slipstream: player.inSlipstream,
+      nearestRivalDist: nearestRivalDistance(state, player),
+    };
+  }
+
+  function scoreMoment(state, player, moment, hairpin) {
+    let score = 0;
+
+    if (moment.speed >= 210 && moment.speed <= 300) score += 10;
+    else if (moment.speed >= 170) score += 4;
+
+    if (moment.pos >= 2 && moment.pos <= 4) score += 12;
+    else if (moment.pos === 1) score += 6;
+    else if (moment.pos === 5) score += 3;
+
+    if (moment.gap <= 1.0) score += 8;
+
+    if (moment.nearestRivalDist > 140) score += 14;
+    else if (moment.nearestRivalDist > 115) score += 6;
+    else if (moment.nearestRivalDist <= 110) score -= 14;
+
+    if (moment.surface !== 'dry') score += 16; else score -= 6;
+    if (moment.driftTime >= 0.5 && moment.driftTime <= 1.4) score += 6;
+    if (moment.slipstream) score += 4;
+
+    const beforeApex = sDelta(state.track, player.s, hairpin.s);
+    if (beforeApex >= 0 && beforeApex <= 750) score += 6;
+
+    return score;
+  }
+
+  for (let raceSeed = seed; raceSeed <= seed + 15 && !stopSearch; raceSeed += 1) {
+    const probe = api.createRace(raceSeed, 'TIDELINE', 'BALANCED');
     api.startCountdown(probe);
     runCountdown(api, probe, 3);
+
     const hairpin = probe.track.apexZones[0];
     let guard = 0;
+    let seedHadDriftCandidate = false;
+    let seedFallback = null;
+
     while (probe.raceTime < 90 && guard < 7000) {
-      const player = probe.cars[0];
-      const distToHairpin = Math.abs(sDelta(probe.track, player.s, hairpin.s));
-      const forceDrift = player.lap === 2 && distToHairpin < 320;
+      const inputPlayer = probe.cars[0];
+      const distToHairpin = Math.abs(
+        sDelta(probe.track, inputPlayer.s, hairpin.s)
+      );
+      const forceDrift =
+        inputPlayer.lap === 2 && distToHairpin < 340;
+
       stepWithAutopilot(api, probe, { forceDrift });
       guard += 1;
-      if (player.lap === 2 && player.drifting && player.surface !== 'dry' && player.driftTime > 0.5) {
-        const pos = racePosition(probe, player);
-        const gap = gapSeconds(probe, player);
-        const cand = { seed: s, time: probe.raceTime, pos, gap, speed: player.speed, driftTime: player.driftTime };
-        if (pos >= 2 && pos <= 4 && gap <= 1.0 && player.speed >= 240 && player.driftTime < 1.5) {
-          best = cand;
-          break;
+
+      const player = probe.cars[0];
+      if (player.lap === 2) {
+        const moment = makeMoment(probe, raceSeed, guard);
+
+        if (!seedFallback || moment.speed > seedFallback.speed) {
+          seedFallback = moment;
         }
-        if (!bestFallback && pos <= 5 && player.speed >= 220) bestFallback = cand;
+
+        if (player.drifting && player.driftTime > 0.35) {
+          seedHadDriftCandidate = true;
+          moment.score = scoreMoment(probe, player, moment, hairpin);
+
+          if (!best || moment.score > best.score) best = moment;
+          if (best.score >= 44) {
+            stopSearch = true;
+            break;
+          }
+        }
       }
+
       if (player.lap > 2) break;
     }
+
+    if (
+      !seedHadDriftCandidate &&
+      seedFallback &&
+      (!bestFallback || seedFallback.speed > bestFallback.speed)
+    ) {
+      bestFallback = { ...seedFallback, score: -20 };
+    }
   }
-  const chosen = best || bestFallback;
+
+  const chosen = best || bestFallback || {
+    seed,
+    time: 0,
+    steps: 0,
+    score: -20,
+  };
+
   const state = api.createRace(chosen.seed, 'TIDELINE', 'BALANCED');
   api.startCountdown(state);
   runCountdown(api, state, 3);
+
   const hairpin = state.track.apexZones[0];
-  let guard = 0;
-  while (state.raceTime < chosen.time && guard < 7000) {
+  const replaySteps = Math.min(chosen.steps || 0, 7000);
+
+  for (let step = 0; step < replaySteps; step += 1) {
     const player = state.cars[0];
-    const distToHairpin = Math.abs(sDelta(state.track, player.s, hairpin.s));
-    const forceDrift = player.lap === 2 && distToHairpin < 320;
+    const distToHairpin = Math.abs(
+      sDelta(state.track, player.s, hairpin.s)
+    );
+    const forceDrift = player.lap === 2 && distToHairpin < 340;
     stepWithAutopilot(api, state, { forceDrift });
-    guard += 1;
   }
+
   const player = state.cars[0];
   const camera = api.makeCamera(player.x + 30, player.y - 70, 1.22);
+
   return {
-    state, camera,
+    state,
+    camera,
     info: {
-      shot: 'drift', raceTime: state.raceTime, lap: player.lap,
-      drifting: player.drifting, driftTime: player.driftTime,
-      surface: player.surface, speed: player.speed, pos: racePosition(state, player),
-      gap: gapSeconds(state, player), slipstream: player.inSlipstream,
+      shot: 'drift',
+      seed: chosen.seed,
+      score: chosen.score,
+      raceTime: state.raceTime,
+      lap: player.lap,
+      drifting: player.drifting,
+      driftTime: player.driftTime,
+      surface: player.surface,
+      speed: player.speed,
+      pos: racePosition(state, player),
+      gap: gapSeconds(state, player),
+      slipstream: player.inSlipstream,
+      nearestRivalDist: nearestRivalDistance(state, player),
     },
   };
 }
 
 function stageFinish(api, seed) {
+  const pointsByPosition = [25, 18, 15, 12, 10, 8, 6, 4];
+  const racePoints = (position) => pointsByPosition[position - 1] || 0;
   let best = null;
-  for (let s = seed; s < seed + 8; s++) {
+
+  for (let s = seed; s < seed + 44; s++) {
     const probe = api.createRace(s, 'TIDELINE', 'BALANCED');
     api.startCountdown(probe);
     runCountdown(api, probe, 3);
+
     let guard = 0;
+    let speedAtFinish = 0;
     while (probe.raceTime < 150 && guard < 11000) {
       stepWithAutopilot(api, probe);
       guard += 1;
-      if (probe.cars.every((c) => c.finished)) break;
+      if (!speedAtFinish && probe.cars[0].finished) speedAtFinish = Math.abs(probe.cars[0].speed);
+      if (probe.cars.every((car) => car.finished)) break;
     }
+
     const sorted = [...probe.cars].sort((a, b) => a.finishTime - b.finishTime);
     const player = probe.cars[0];
     const pos = sorted.indexOf(player) + 1;
-    const margin = pos === 1 ? sorted[1].finishTime - player.finishTime : player.finishTime - sorted[0].finishTime;
-    let score = pos === 1 ? 30 : pos === 2 ? 14 : pos === 3 ? 6 : -pos;
-    if (pos === 1 && (player.pitCount || 0) >= 1) score += 12;
-    if (pos === 1 && margin < 1.6) score += 5;
-    if (pos === 2 && margin < 0.6) score += 5;
-    if (!best || score > best.score) best = { seed: s, score, pos, margin, pit: player.pitCount || 0 };
-    if (best.score >= 42) break;
+    const margin = pos === 1
+      ? sorted[1].finishTime - player.finishTime
+      : player.finishTime - sorted[0].finishTime;
+    const fieldSpread = sorted[sorted.length - 1].finishTime - sorted[0].finishTime;
+
+    const seasonPrior = probe.seasonPrior || {};
+    const playerChampionshipTotal = (seasonPrior['YOU'] || 0) + racePoints(pos);
+    const championshipStandings = sorted.map((car, index) => {
+      const carRacePoints = racePoints(index + 1);
+      const total = car === player
+        ? playerChampionshipTotal
+        : (seasonPrior[car.name] || 0) + carRacePoints;
+      return { car, racePoints: carRacePoints, total };
+    });
+    championshipStandings.sort((a, b) => b.total - a.total || b.racePoints - a.racePoints);
+    const championshipPos = championshipStandings.findIndex((entry) => entry.car === player) + 1;
+
+    let score = pos === 1 ? 30 : pos === 2 ? 12 : -10 * pos;
+    if (margin >= 0.25 && margin < 1.2) score += 10;
+    else if (margin < 0.15) score -= 8;
+    else if (margin < 1.2) score += 4;
+    if ((player.pitCount || 0) >= 1) score += 8;
+    if (fieldSpread <= 4.5) score += 14;
+    else if (fieldSpread <= 6) score += 7;
+    else if (fieldSpread > 8) score -= 10;
+    if (speedAtFinish <= 330) score += 10; else score -= 10;
+    // Finisher ke-7: kemenangan musim adalah cerita finish yang decisif, jadi
+    // seed yang memberi gelar championship ke pemain diprioritaskan kuat.
+    if (championshipPos === 1) score += 36;
+    else if (championshipPos === 2) score += 2;
+
+    if (!best || score > best.score) {
+      best = {
+        seed: s,
+        score,
+        pos,
+        margin,
+        pit: player.pitCount || 0,
+        fieldSpread,
+        championshipPos,
+      };
+    }
+    if (score >= 84) break;
   }
+
   const state = api.createRace(best.seed, 'TIDELINE', 'BALANCED');
   api.startCountdown(state);
   runCountdown(api, state, 3);
+
   let guard = 0;
   let afterFinish = 0;
   while (state.raceTime < 150 && guard < 11000) {
@@ -210,17 +372,31 @@ function stageFinish(api, seed) {
     guard += 1;
     if (state.cars[0].finished) {
       afterFinish += STEP;
-      if (afterFinish > 1.1) break;
+      if (afterFinish >= 0.06) break;
     }
   }
+
   const player = state.cars[0];
-  const camera = api.makeCamera(player.x + 190, player.y - 30, 0.72);
+  const line = trackPointAt(state.track, 40, 0);
+  const camera = api.makeCamera(line.x + 195, line.y - 20, 0.95);
+
   return {
-    state, camera,
+    state,
+    camera,
     info: {
-      shot: 'finish', seed: best.seed, raceTime: state.raceTime, playerFinished: player.finished,
-      finishTime: player.finishTime, bestLap: player.bestLap, phase: state.phase,
-      stagedPos: best.pos, stagedMargin: best.margin, stagedPit: best.pit,
+      shot: 'finish',
+      seed: best.seed,
+      score: best.score,
+      raceTime: state.raceTime,
+      stagedPos: best.pos,
+      stagedMargin: best.margin,
+      stagedPit: best.pit,
+      fieldSpread: best.fieldSpread,
+      championshipPos: best.championshipPos,
+      playerFinished: player.finished,
+      finishTime: player.finishTime,
+      bestLap: player.bestLap,
+      phase: state.phase,
     },
   };
 }

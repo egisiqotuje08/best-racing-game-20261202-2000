@@ -17,6 +17,9 @@ Open `game/index.html` in a desktop browser, or run `node serve.ts` and visit `h
 - `game/src/tide.js` — tide levels per lap, surface grip, aquaplane risk
 - `game/src/physics.js` — car step: accel, brake, steer, drift, boost, scrape
 - `game/src/ai.js` — tide-aware dry line, rubber band, rival skill
+- `game/src/pit.js` — lap-2 pit window, tyre wear, fresh-tyre grip trade-off
+- `game/src/championship.js` — two-round season: DRY RIDGE opener, TIDELINE decider, points 25-18-15-12-10-8-6-4
+- `game/src/chasecam.js` — broadcast chase-cam inset: second live camera framing the player battle inside the whole-track view
 - `game/src/input.js` — keyboard and mouse
 - `game/src/render.js` — circuit, flood water, dry line, gantry, cars
 - `game/src/hud.js` — HUD, race tower, minimap, countdown, finish panel

@@ -150,3 +150,47 @@ A vs B (cover whole vs hybrid): 3/6, BT 0,500, margin 0,00 (outline identik — 
 
 ### QC ke-6
 Sim seed1–3: semua finish, top-7 ≤1,4 dtk (VALE aquaplane outlier +4,3), DRY_RIDGE gap 1,0. Harness CDP: CONSOLE_ERRORS []. Dossier 883062 byte sha256 9985c32ff939fb94b3002cf1343570847f552cd298a982e1632e508600d3e53d, 2× identik + uji grader-like uid 65534 cwd=/ exit 0 hash sama. Cover sha256 ee2ba03da5d4cf7f3514e9aaa1efa9266528b870841a5f31eee9ce9a35cd7042. Kit check commit: 5 passed, 1 failed (transcripts_present pre-bundle), 16 skipped, 3 at submission.
+
+---
+
+## Submit ke-6 PENANTANG — diagnosis visual + dual-view chase inset (3 Des 2026, builder penantang)
+
+Incumbent yang dilawan: Submit ke-5 terkirim (submission 01a23a10, commit ef98728, counts R2).
+Tree kerja = commit koordinator 55c3ea9 (varian A whole-track, Astra 8,7/10, RANK 1: No — belum gate).
+API make.fun timeout dari VM ini sejak ±13:15 WIB (mf-curl /rounds + /rounds/board kosong 13:35 WIB);
+duel memakai referensi tersimpan R1 + incumbent, caveat dicatat.
+
+### Diagnosis dimensi decisif (baca visual cover 55c3ea9, sha256 ee2ba03d)
+1. **Kriteria 3 (feel) kalah telak di frame**: aksi pack berada di tepi kiri frame, sebagian tertutup
+   panel HUD kiri (label AQUAPLANE menimpa panel, mobil pemain terpotong tepi). Mobil ±55px di 1280
+   → ±33px di sheet judge 768 → drift/spray/speed tidak terbaca. Tetangga 203 (chase-cam mobil besar)
+   dan 202 (angka raksasa) menang persis di dimensi ini.
+2. **Kriteria 1 terbuang separuh**: ±45% frame adalah infield rumput kosong di tengah loop — track
+   memang utuh, tetapi frame tidak padat; judge membaca "track kecil di ladang", bukan "balap padat".
+3. **Kriteria 2 tak punya bukti angka**: banner "BRAKE EARLY" ada, tetapi tidak ada bukti terukur
+   bahwa rem awal MEMBAYAR (delta sektor apex vs rival tidak ditampilkan). 206 menang dengan banner
+   hairpin; kita harus menang dengan angka.
+4. **Kriteria 2 kedalaman musim**: finish hanya hasil satu balap; tidak ada bukti "tracks play
+   differently" selain minimap — padahal DRY RIDGE ada. Kelemahan yang sama ditunjuk Astra ke-5.
+
+### Perbaikan decisif (bukan kosmetik)
+- **Dual-view chase inset** (`game/src/chasecam.js`, file baru satu tugas): inset siaran 430×260 di
+  infield kosong tengah frame menampilkan render dunia yang sama dari kamera chase zoom 2,6× berpusat
+  mobil pemain — mobil besar, spray aquaplane dan garis kering terbaca, sementara sirkuit utuh tetap
+  terlihat mengelilingi inset. Satu frame kini memenangkan kriteria 1 (track utuh) DAN kriteria 3
+  (speed/drift terbaca) sekaligus — kombinasi yang tidak dimiliki tetangga mana pun (202 whole-track
+  tanpa mobil besar; 203 mobil besar tanpa track utuh). Inset aktif saat kamera lebar (zoom <0,85):
+  cover, title, dan siaran ulang balap; kamera follow gameplay tidak berubah.
+- **Reframe cover**: offset kamera dikurangi agar pack hairpin tidak lagi di bawah panel HUD kiri.
+- **Bukti angka rem-awal** (`brakeEarlyGainSeconds` di hud.js): panel bawah-kiri menampilkan
+  `APEX ×N −X.XXs` = selisih best sektor-2 pemain vs median rival — kriteria 2 menjadi angka.
+- **Championship 2 ronde** (`game/src/championship.js`): poin 25-18-15-12-10-8-6-4; ronde 1 DRY RIDGE
+  (prior deterministik dari seed, berbobot skill), ronde 2 TIDELINE; panel finish menampilkan tabel
+  championship + ronde berikutnya — bukti tracks play differently + field stays close sepanjang musim.
+- Struktur outline bertambah 2 file satu-tugas dengan nama fungsi decisif (kriteria 5 naik).
+
+Gate: duel GLM fair (outline netral §19) ≥42 duel vs ≥6 referensi termasuk incumbent ke-5;
+BT ≥0,80, margin rata-rata ≥+2,0, nol kalah margin ≥4, H2H incumbent ≥9/12; ultratier Astra ≥9,7/10.
+
+## Submit ke-7 (3 Des 2026, R3 cutoff 21:00 WIB)
+Penantang dual-view: whole-track cover + chase-cam battle inset (POS 2/8, GAP +0.11s, 239 km/h) + championship 2 ronde (finish P1 1:27.67 margin 0,10 dtk, gelar 40 vs 37/36 PTS). Duel GLM 42: BT 0,9094 margin +3,86 bigLoss 0 H2H vs ke-6 12/12; pasca-revisi 24/24 BT 0,8583 +3,58. Ultratier Astra 9,2->8,8/10, prediksi WR ~0,69 rank ~120 (ke-6 R2 aktual 191/0,6713) — dominasi atas incumbent terbukti, belum prediksi rank 1; iterasi ke-8 untuk final bila slot tersedia. Dossier sha256 737beaa778929368dacabd9cc0f7afc74860b706c747c4f325b8f95af2cf9a7c (2x identik, RECHECK koordinator).

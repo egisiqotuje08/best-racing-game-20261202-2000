@@ -1,4 +1,4 @@
-// TIDELINE GP — race loop: title, countdown, 3-lap race vs 5 rivals, laps, sectors, finish.
+// TIDELINE GP — race loop: title, countdown, 4-lap race vs 7 rivals, laps, sectors, pit, championship finish.
 import { CAR_SETUPS, PHYSICS, RACERS, STEP, TOTAL_LAPS, VIEW, WALL_LAT, clamp, createSeededRandom } from './config.js';
 import { apexZoneAt, buildTrack, dryLatAt, locateOnTrack, sDelta, sectorIndexAt, trackPointAt, wrapS } from './track.js';
 import { aquaplaneCheck, gripForSurface, isOnDryLine, surfaceAt, tideLevelForLap } from './tide.js';
@@ -11,6 +11,8 @@ import { addFloat, addSkid, createFx, drawFloats, drawFx, spawnSmoke, spawnSpark
 import { createAudio } from './audio.js';
 import { pitWindowOpen, shouldPit, startPitStop, stepPitStop, tyreGripFactor, updateTyreWear } from './pit.js';
 import { stageShot } from './shots.js';
+import { drawChaseInset } from './chasecam.js';
+import { priorRoundPoints } from './championship.js';
 
 const CHECKPOINTS = [0.25, 0.5, 0.75, 1.0];
 
@@ -36,6 +38,7 @@ export function createRace(seed, trackId, setupId) {
     camera: makeCamera(700, 520, 0.8),
     shotName: null,
     finishedCount: 0,
+    seasonPrior: priorRoundPoints(seed, RACERS),
   };
   placeGrid(state);
   return state;
@@ -47,8 +50,8 @@ function placeGrid(state) {
   order.forEach((carIndex, slot) => {
     const car = cars[carIndex];
     const row = Math.floor(slot / 2);
-    const lat = slot % 2 === 0 ? -28 : 28;
-    const s = -40 - row * 66;
+    const lat = slot % 2 === 0 ? -33 : 33;
+    const s = -80 - row * 155 - (slot % 2 === 1 ? 42 : 0);
     const p = trackPointAt(track, s, lat);
     car.x = p.x; car.y = p.y;
     car.angle = Math.atan2(p.ty, p.tx);
@@ -313,6 +316,7 @@ function render(ctx, state) {
   drawFx(ctx, state.fx, state.camera);
   drawSpeedLines(ctx, state, state.camera);
   drawFloats(ctx, state.fx, state.camera);
+  drawChaseInset(ctx, state);
   if (state.phase === 'title') drawTitle(ctx, state);
   else {
     drawHud(ctx, state);

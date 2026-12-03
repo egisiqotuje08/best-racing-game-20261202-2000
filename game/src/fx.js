@@ -102,25 +102,41 @@ export function drawFloats(ctx, fx, camera) {
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+
   const ordered = [...fx.floats]
+    .filter((f) => f.car.index === 0 || f.text === 'AQUAPLANE' || f.text === 'SLIPSTREAM')
     .sort((a, b) => {
       const rank = (f) => (f.car.index === 0 ? 0 : f.text === 'AQUAPLANE' ? 1 : 2);
       return rank(a) - rank(b) || a.car.index - b.car.index;
     })
     .slice(0, 2);
-  ordered.forEach((f, i) => {
-    const rawX = camera.cx + (f.car.x - camera.x) * camera.zoom;
-    const sx = Math.max(210, Math.min(1070, rawX));
-    const below = f.text === 'AQUAPLANE' ? 66 : 0;
-    const sy = camera.cy + (f.car.y - camera.y) * camera.zoom - 58 * camera.zoom - (f.maxLife - f.life) * 9 - i * 46 + below;
+
+  ordered.forEach((f) => {
+    const carX = camera.cx + (f.car.x - camera.x) * camera.zoom;
+    const carY = camera.cy + (f.car.y - camera.y) * camera.zoom;
+    const sx = Math.max(130, Math.min(1150, carX));
+    const sy = Math.max(120, carY - 96);
     const alpha = f.life > 0.25 ? Math.max(0.5, f.life / f.maxLife) : f.life / 0.25;
+
     ctx.globalAlpha = clamp(alpha, 0, 1);
-    ctx.font = '800 34px "Segoe UI", system-ui, sans-serif';
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = 'rgba(2, 10, 24, 0.88)';
-    ctx.strokeText(f.text, sx, sy);
+
+    ctx.beginPath();
+    ctx.moveTo(sx, sy + 23);
+    ctx.lineTo(carX, carY);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(248,250,252,0.55)';
+    ctx.stroke();
+
+    ctx.font = '800 32px "Segoe UI", system-ui, sans-serif';
+    const plateW = ctx.measureText(f.text).width + 30;
+    ctx.fillStyle = 'rgba(2, 10, 24, 0.82)';
+    ctx.beginPath();
+    ctx.roundRect(sx - plateW / 2, sy - 23, plateW, 46, 10);
+    ctx.fill();
+
     ctx.fillStyle = f.color;
     ctx.fillText(f.text, sx, sy);
   });
+
   ctx.restore();
 }

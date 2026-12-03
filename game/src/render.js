@@ -232,19 +232,24 @@ function drawGantry(ctx, track) {
   ctx.stroke();
   ctx.restore();
 
+  // Finisher ke-7: papan gantry diperbesar dua baris — title + skala balap —
+  // supaya nama game dan angka decisif terbaca di contact sheet judge.
   const sign = trackPointAt(track, 30, -ROAD_HALF_WIDTH - 62);
   ctx.save();
   ctx.translate(sign.x, sign.y);
   ctx.fillStyle = '#0f2748';
-  ctx.fillRect(-132, -24, 264, 48);
+  ctx.fillRect(-176, -34, 352, 68);
   ctx.strokeStyle = '#facc15';
   ctx.lineWidth = 3;
-  ctx.strokeRect(-132, -24, 264, 48);
+  ctx.strokeRect(-176, -34, 352, 68);
   ctx.fillStyle = '#f8fafc';
-  ctx.font = '800 30px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '800 38px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('TIDELINE GP', 0, 1);
+  ctx.fillText('TIDELINE GP', 0, -10);
+  ctx.fillStyle = '#facc15';
+  ctx.font = '800 17px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('8 CARS · 4 LAPS · 2 TIDES', 0, 19);
   ctx.restore();
 }
 
@@ -445,78 +450,394 @@ function drawCornerLabels(ctx, track) {
   ctx.restore();
 }
 
+const CAR_TWO_PI = Math.PI * 2;
+
+const CAR_LAYOUTS = {
+  wedge: {
+    nose: 31.5,
+    wheels: [[14.5, -13.8], [14.5, 13.8], [-15.2, -13.8], [-15.2, 13.8]],
+    stripeRear: -27.1,
+    roundelX: -20.7,
+    ringRx: 39,
+    ringRy: 22,
+    shadowRx: 35,
+    headlightX: 25.2,
+    headlightY: 4.7,
+    tailLightX: -25.2,
+    tailLightY: 6,
+    flameBase: -35.4
+  },
+  gt: {
+    nose: 31,
+    wheels: [[15.5, -13.8], [15.5, 13.8], [-17.5, -13.8], [-17.5, 13.8]],
+    stripeRear: -31.3,
+    roundelX: -24.7,
+    ringRx: 39,
+    ringRy: 22,
+    shadowRx: 36,
+    headlightX: 25.3,
+    headlightY: 5.2,
+    tailLightX: -28.4,
+    tailLightY: 5.8,
+    flameBase: -35.5
+  },
+  hatch: {
+    nose: 22.5,
+    wheels: [[11.8, -13.8], [11.8, 13.8], [-13.5, -13.8], [-13.5, 13.8]],
+    stripeRear: -20.5,
+    roundelX: -17.2,
+    ringRx: 28.5,
+    ringRy: 21.5,
+    shadowRx: 26,
+    headlightX: 17.7,
+    headlightY: 5.5,
+    tailLightX: -19,
+    tailLightY: 6,
+    flameBase: -24.5
+  }
+};
+
+function traceRoundedRect(ctx, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + width - r, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+  ctx.lineTo(x + width, y + height - r);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+  ctx.lineTo(x + r, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawCarWheels(ctx, wheels) {
+  for (const [x, y] of wheels) {
+    traceRoundedRect(ctx, x - 4.8, y - 4.1, 9.6, 8.2, 1.8);
+    ctx.fillStyle = '#111820';
+    ctx.fill();
+    ctx.strokeStyle = '#03070c';
+    ctx.lineWidth = 0.75;
+    ctx.stroke();
+
+    const treadY = y + (y < 0 ? -2.9 : 2.9);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 2.5, treadY);
+    ctx.lineTo(x + 2.5, treadY);
+    ctx.stroke();
+  }
+}
+
+function drawWheelHubs(ctx, wheels) {
+  for (const [x, y] of wheels) {
+    ctx.beginPath();
+    ctx.arc(x, y, 1.55, 0, CAR_TWO_PI);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fill();
+    ctx.strokeStyle = '#f1f5f9';
+    ctx.lineWidth = 0.45;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x, y, 0.62, 0, CAR_TWO_PI);
+    ctx.fillStyle = '#475569';
+    ctx.fill();
+  }
+}
+
+function drawCarBody(ctx, car, silhouette) {
+  ctx.beginPath();
+
+  if (silhouette === 'wedge') {
+    ctx.moveTo(31.5, 0);
+    ctx.quadraticCurveTo(30.8, -4.4, 25.3, -6.5);
+    ctx.lineTo(13.5, -10.3);
+    ctx.quadraticCurveTo(3, -12, -9.5, -12);
+    ctx.lineTo(-22, -10.4);
+    ctx.quadraticCurveTo(-28.4, -9.3, -29, -5.9);
+    ctx.lineTo(-29, 5.9);
+    ctx.quadraticCurveTo(-28.4, 9.3, -22, 10.4);
+    ctx.lineTo(-9.5, 12);
+    ctx.quadraticCurveTo(3, 12, 13.5, 10.3);
+    ctx.lineTo(25.3, 6.5);
+    ctx.quadraticCurveTo(30.8, 4.4, 31.5, 0);
+  } else if (silhouette === 'gt') {
+    ctx.moveTo(31, 0);
+    ctx.quadraticCurveTo(31.6, -4.8, 27, -7);
+    ctx.lineTo(17, -9.5);
+    ctx.lineTo(7, -10.7);
+    ctx.lineTo(-17, -11.1);
+    ctx.quadraticCurveTo(-27, -11, -31, -7.8);
+    ctx.quadraticCurveTo(-33, -5.6, -33, -2.6);
+    ctx.lineTo(-33, 2.6);
+    ctx.quadraticCurveTo(-33, 6.3, -29, 9);
+    ctx.quadraticCurveTo(-25, 11.4, -17, 11.4);
+    ctx.lineTo(8, 11.1);
+    ctx.quadraticCurveTo(20, 10.2, 27, 7);
+    ctx.quadraticCurveTo(31.5, 4.9, 31, 0);
+  } else {
+    ctx.moveTo(22.5, 0);
+    ctx.quadraticCurveTo(23.3, -4.5, 20.4, -7.2);
+    ctx.lineTo(16.2, -10.7);
+    ctx.quadraticCurveTo(14.5, -12, 11.5, -12);
+    ctx.lineTo(-17.3, -12);
+    ctx.quadraticCurveTo(-22.2, -12, -22.5, -8);
+    ctx.lineTo(-22.5, 8);
+    ctx.quadraticCurveTo(-22.1, 12, -17.3, 12);
+    ctx.lineTo(14.5, 12);
+    ctx.quadraticCurveTo(16.8, 11.3, 20.4, 7.2);
+    ctx.quadraticCurveTo(23.3, 4.5, 22.5, 0);
+  }
+
+  ctx.closePath();
+  ctx.fillStyle = car.color;
+  ctx.fill();
+  ctx.strokeStyle = car.dark;
+  ctx.lineWidth = 1.35;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+
+function drawCentralRacingStripe(ctx, car, layout) {
+  ctx.beginPath();
+  ctx.moveTo(layout.nose - 0.4, 0);
+  ctx.lineTo(layout.nose - 4.6, -1.55);
+  ctx.lineTo(layout.stripeRear + 2.4, -1.55);
+  ctx.lineTo(layout.stripeRear, 0);
+  ctx.lineTo(layout.stripeRear + 2.4, 1.55);
+  ctx.lineTo(layout.nose - 4.6, 1.55);
+  ctx.closePath();
+  ctx.fillStyle = car.dark;
+  ctx.fill();
+}
+
+function drawCockpitCanopy(ctx, car, silhouette) {
+  let front;
+  let rear;
+  let halfWidth;
+
+  if (silhouette === 'wedge') {
+    front = 10;
+    rear = -10.5;
+    halfWidth = 4.5;
+  } else if (silhouette === 'gt') {
+    front = 5;
+    rear = -18;
+    halfWidth = 5.2;
+  } else {
+    front = 9;
+    rear = -13.5;
+    halfWidth = 7.2;
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(front, 0);
+  ctx.quadraticCurveTo(front - 0.2, -halfWidth * 0.78, front - 3.1, -halfWidth);
+  ctx.lineTo(rear + 4, -halfWidth);
+  ctx.quadraticCurveTo(rear, -halfWidth + 0.4, rear, 0);
+  ctx.quadraticCurveTo(rear, halfWidth - 0.4, rear + 4, halfWidth);
+  ctx.lineTo(front - 3.1, halfWidth);
+  ctx.quadraticCurveTo(front - 0.2, halfWidth * 0.78, front, 0);
+  ctx.closePath();
+  ctx.fillStyle = '#0b1b2e';
+  ctx.fill();
+  ctx.strokeStyle = car.dark;
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(front - 2.6, -halfWidth + 0.9);
+  ctx.quadraticCurveTo(front - 0.5, 0, front - 2.6, halfWidth - 0.9);
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.48)';
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+}
+
+function drawRearWing(ctx, car, silhouette) {
+  if (silhouette !== 'wedge' && silhouette !== 'gt') return;
+
+  const isWedge = silhouette === 'wedge';
+  const rearEdge = isWedge ? -35.2 : -35;
+  const frontEdge = isWedge ? -28.3 : -31.8;
+  const halfSpan = isWedge ? 20 : 10.3;
+  const supportX = isWedge ? -31.8 : -34;
+  const supportWidth = isWedge ? 4.2 : 4.8;
+  const supportOffset = isWedge ? 5.2 : 3.2;
+
+  ctx.fillStyle = car.dark;
+  for (const side of [-1, 1]) {
+    traceRoundedRect(ctx, supportX, side * supportOffset - 0.85, supportWidth, 1.7, 0.6);
+    ctx.fill();
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(rearEdge, -halfSpan + 1.2);
+  ctx.lineTo(rearEdge + 1.4, -halfSpan);
+  ctx.lineTo(frontEdge, -halfSpan + 1.5);
+  ctx.lineTo(frontEdge, halfSpan - 1.5);
+  ctx.lineTo(rearEdge + 1.4, halfSpan);
+  ctx.lineTo(rearEdge, halfSpan - 1.2);
+  ctx.closePath();
+  ctx.fillStyle = car.dark;
+  ctx.fill();
+  ctx.strokeStyle = '#030811';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(frontEdge - 1, -halfSpan + 2.2);
+  ctx.lineTo(frontEdge - 1, halfSpan - 2.2);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+  ctx.lineWidth = 0.55;
+  ctx.stroke();
+}
+
+function drawBoostFlame(ctx, car, layout, time) {
+  const t = Number.isFinite(time) ? time : 0;
+  const phase = t * 45 + car.index * 2.7;
+  const pulse = 0.5 + 0.5 * Math.sin(phase);
+  const shimmer = 0.5 + 0.5 * Math.sin(phase * 1.61 + 0.8);
+  const length = 9 + pulse * 6.5;
+  const halfWidth = 2.5 + shimmer * 1.2;
+  const baseX = layout.flameBase;
+
+  ctx.beginPath();
+  ctx.moveTo(baseX, -halfWidth);
+  ctx.quadraticCurveTo(baseX - 2, -halfWidth * 1.2, baseX - length * 0.43, -halfWidth * 0.45);
+  ctx.lineTo(baseX - length, 0);
+  ctx.lineTo(baseX - length * 0.43, halfWidth * 0.45);
+  ctx.quadraticCurveTo(baseX - 2, halfWidth * 1.2, baseX, halfWidth);
+  ctx.closePath();
+  ctx.fillStyle = '#f97316';
+  ctx.fill();
+
+  const coreLength = length * (0.55 + shimmer * 0.15);
+  ctx.beginPath();
+  ctx.moveTo(baseX, -halfWidth * 0.5);
+  ctx.lineTo(baseX - coreLength, 0);
+  ctx.lineTo(baseX, halfWidth * 0.5);
+  ctx.closePath();
+  ctx.fillStyle = '#facc15';
+  ctx.fill();
+}
+
+function drawCarLights(ctx, layout) {
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(layout.headlightX, side * layout.headlightY, 1.35, 0.8, 0, 0, CAR_TWO_PI);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(layout.tailLightX, side * layout.tailLightY, 1.25, 0.8, 0, 0, CAR_TWO_PI);
+    ctx.fillStyle = '#ef4444';
+    ctx.fill();
+  }
+}
+
+function drawLongHoodDetails(ctx, silhouette) {
+  if (silhouette !== 'gt') return;
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+  ctx.lineWidth = 0.6;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(8.5, side * 7.8);
+    ctx.quadraticCurveTo(18.5, side * 7, 27, side * 4.6);
+    ctx.stroke();
+  }
+}
+
+function drawNumberRoundel(ctx, car, layout) {
+  ctx.beginPath();
+  ctx.arc(layout.roundelX, 0, 4.3, 0, CAR_TWO_PI);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fill();
+  ctx.strokeStyle = car.dark;
+  ctx.lineWidth = 0.75;
+  ctx.stroke();
+
+  ctx.fillStyle = car.dark;
+  ctx.font = '700 5.2px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(car.index + 1), layout.roundelX, 0);
+}
+
 export function drawCarShape(ctx, car, time) {
+  const silhouette =
+    car.silhouette === 'wedge' || car.silhouette === 'gt' ? car.silhouette : 'hatch';
+  const layout = CAR_LAYOUTS[silhouette];
+
   ctx.save();
   ctx.translate(car.x, car.y);
   ctx.rotate(car.angle);
-  ctx.scale(2.5, 2.5);
-  ctx.fillStyle = 'rgba(2, 8, 20, 0.35)';
-  ctx.beginPath(); ctx.ellipse(3, 5, 26, 13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.scale(2.0, 2.0);
+
+  ctx.beginPath();
+  ctx.ellipse(-1, 3.2, layout.shadowRx, 16.2, 0, 0, CAR_TWO_PI);
+  ctx.fillStyle = 'rgba(2, 8, 20, 0.3)';
+  ctx.fill();
+
   if (car.index === 0) {
-    ctx.strokeStyle = '#22d3ee';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.ellipse(0, 0, 31, 17, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#22d3ee';
     ctx.beginPath();
-    ctx.moveTo(0, -26); ctx.lineTo(-6, -36); ctx.lineTo(6, -36);
-    ctx.closePath(); ctx.fill();
+    ctx.ellipse(0, 0, layout.ringRx, layout.ringRy, 0, 0, CAR_TWO_PI);
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.82)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
   }
 
   if (car.boosting) {
-    const flick = 14 + Math.sin(time * 46 + car.index * 3) * 5;
-    ctx.fillStyle = '#f97316';
+    drawBoostFlame(ctx, car, layout, time);
+  }
+
+  drawCarWheels(ctx, layout.wheels);
+  drawCarBody(ctx, car, silhouette);
+  drawCentralRacingStripe(ctx, car, layout);
+  drawLongHoodDetails(ctx, silhouette);
+  drawRearWing(ctx, car, silhouette);
+  drawCockpitCanopy(ctx, car, silhouette);
+  drawCarLights(ctx, layout);
+  drawWheelHubs(ctx, layout.wheels);
+  drawNumberRoundel(ctx, car, layout);
+
+  if (car.index === 0) {
+    const markerX = layout.nose - 1;
     ctx.beginPath();
-    ctx.moveTo(-22, -6); ctx.lineTo(-22 - flick - 16, 0); ctx.lineTo(-22, 6);
+    ctx.moveTo(markerX, -24);
+    ctx.lineTo(markerX - 4.2, -17);
+    ctx.lineTo(markerX + 4.2, -17);
+    ctx.closePath();
+    ctx.fillStyle = '#22d3ee';
     ctx.fill();
-    ctx.fillStyle = '#facc15';
-    ctx.beginPath();
-    ctx.moveTo(-22, -3.5); ctx.lineTo(-22 - flick, 0); ctx.lineTo(-22, 3.5);
-    ctx.fill();
   }
 
-  ctx.fillStyle = '#0f172a';
-  for (const [wx, wy] of [[13, -11], [13, 11], [-14, -11], [-14, 11]]) {
-    ctx.fillRect(wx - 5, wy - 3.5, 10, 7);
+  ctx.restore();
+}
+
+export function drawCheckerFlag(ctx, track, time) {
+  const point = trackPointAt(track, 0, -(ROAD_HALF_WIDTH + 46));
+  const poleTop = point.y - 90;
+  const flagX = point.x + 3;
+  const flagY = poleTop;
+
+  ctx.save();
+
+  ctx.fillStyle = '#111827';
+  ctx.fillRect(point.x - 3, poleTop, 6, 90);
+
+  for (let col = 0; col < 6; col += 1) {
+    const offsetY = Math.sin(time * 6 + col * 0.8) * 4;
+    for (let row = 0; row < 4; row += 1) {
+      ctx.fillStyle = (col + row) % 2 === 0 ? '#000000' : '#ffffff';
+      ctx.fillRect(flagX + col * 14, flagY + offsetY + row * 12, 14, 12);
+    }
   }
 
-  ctx.fillStyle = car.color;
-  ctx.strokeStyle = car.dark;
-  ctx.lineWidth = 3.2;
-  if (car.silhouette === 'wedge') {
-    ctx.beginPath();
-    ctx.moveTo(26, 0); ctx.lineTo(8, -9); ctx.lineTo(-10, -11); ctx.lineTo(-22, -13);
-    ctx.lineTo(-24, 0); ctx.lineTo(-22, 13); ctx.lineTo(-10, 11); ctx.lineTo(8, 9);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = car.dark;
-    ctx.fillRect(-24, -14, 7, 28);
-    ctx.fillStyle = '#0f2748';
-    ctx.beginPath(); ctx.ellipse(-2, 0, 9, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-  } else if (car.silhouette === 'gt') {
-    ctx.beginPath();
-    ctx.moveTo(24, -6); ctx.quadraticCurveTo(27, 0, 24, 6);
-    ctx.lineTo(10, 11); ctx.lineTo(-16, 12); ctx.quadraticCurveTo(-25, 6, -25, 0);
-    ctx.quadraticCurveTo(-25, -6, -16, -12); ctx.lineTo(10, -11);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#0f2748';
-    ctx.beginPath(); ctx.ellipse(1, 0, 11, 6.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = car.dark;
-    ctx.fillRect(-25, -11, 5, 22);
-  } else {
-    ctx.beginPath();
-    ctx.moveTo(20, -8); ctx.lineTo(22, 0); ctx.lineTo(20, 8);
-    ctx.lineTo(-12, 12); ctx.lineTo(-21, 9); ctx.lineTo(-21, -9); ctx.lineTo(-12, -12);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#0f2748';
-    ctx.fillRect(-9, -6.5, 17, 13);
-    ctx.fillStyle = car.dark;
-    ctx.fillRect(-21, -10, 4, 20);
-  }
-
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '800 10px "Segoe UI", system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(String(car.index + 1), 4, 0.5);
   ctx.restore();
 }
 
@@ -552,6 +873,7 @@ export function drawWorld(ctx, state, camera) {
   drawPitLane(ctx, track);
   drawChecker(ctx, track);
   drawGantry(ctx, track);
+  drawCheckerFlag(ctx, track, time);
   drawCornerLabels(ctx, track);
   if (track.id === 'DRY_RIDGE') {
     ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
