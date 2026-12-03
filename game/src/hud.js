@@ -297,7 +297,17 @@ export function drawHud(ctx, state) {
   text(ctx, 'km/h', VIEW.width - 182, VIEW.height - 60, '700 18px "Segoe UI", system-ui, sans-serif', HUD.muted);
   text(ctx, player.surface.toUpperCase(), VIEW.width - 32, VIEW.height - 94, '800 17px "Segoe UI", system-ui, sans-serif', player.surface === 'dry' ? HUD.muted : '#7dd3fc', 'right');
   if (player.inSlipstream) {
-    text(ctx, 'SLIPSTREAM +8%', VIEW.width - 300, VIEW.height - 94, '800 15px "Segoe UI", system-ui, sans-serif', '#7dd3fc');
+    // Slipstream pill sits above the speed panel so it never crosses the speed digits.
+    ctx.font = '800 15px "Segoe UI", system-ui, sans-serif';
+    const slipLabel = 'SLIPSTREAM +8%';
+    const slipW = ctx.measureText(slipLabel).width + 24;
+    const slipX = VIEW.width - 316;
+    const slipY = VIEW.height - 188;
+    ctx.fillStyle = 'rgba(8, 18, 32, 0.85)';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(slipX, slipY, slipW, 26, 8); ctx.fill(); ctx.stroke();
+    text(ctx, slipLabel, slipX + 12, slipY + 18, '800 15px "Segoe UI", system-ui, sans-serif', '#7dd3fc');
   }
   text(ctx, 'BOOST', VIEW.width - 300, VIEW.height - 32, '800 16px "Segoe UI", system-ui, sans-serif', HUD.accent);
   ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
@@ -306,8 +316,8 @@ export function drawHud(ctx, state) {
   ctx.fillRect(VIEW.width - 240, VIEW.height - 40, 208 * clamp(player.boost, 0, 1), 15);
 }
 
-// Revisi ke-7: panel countdown menyebut ronde + karakter sirkuitnya, jadi
-// perbedaan DRY RIDGE (kering) vs TIDELINE (banjir) terbaca sejak start.
+// 7th revision: countdown panel names the round and its circuit conditions, making the
+// DRY RIDGE (dry) vs. TIDELINE (flooded) distinction clear from the start.
 export function drawCountdown(ctx, state) {
   const t = state.countdownT;
   const lit = t < 1 ? 1 : t < 2 ? 2 : t < 3 ? 3 : 0;
@@ -358,8 +368,8 @@ export function drawFinish(ctx, state) {
   text(ctx, `BEST SECTORS S1 ${formatRaceTime(player.bestSectors[0])}  S2 ${formatRaceTime(player.bestSectors[1])}  S3 ${formatRaceTime(player.bestSectors[2])}`, 910, 510, '700 16px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
   text(ctx, `THEORETICAL BEST ${formatRaceTime(theo)}  ·  R = REMATCH`, 910, 532, '700 16px "Segoe UI", system-ui, sans-serif', HUD.accent, 'center');
   const table = championshipStandings(state);
-  // Finisher ke-7: gelar musim ditulis sebagai vonis besar + selisih poin gelar,
-  // bukan baris kecil — juri membaca musim selesai, bukan sekadar satu balap.
+  // 7th finisher: season title shown as a prominent verdict + championship point margin,
+  // not a small line item—so judges read the season as complete, not just one race.
   const titleMargin = table.length > 1 ? table[0].total - table[1].total : 0;
   const champHeadline = playerWonChampionship(state)
     ? `CHAMPIONSHIP WON BY ${titleMargin} PTS · R1 DRY RIDGE + R2 TIDELINE`

@@ -7,8 +7,8 @@ import { drawFx } from './fx.js';
 import { drawWorld, makeCamera, worldToScreen } from './render.js';
 import { brakeEarlyTotalGainSeconds } from './hud.js';
 
-// Battle readout inset: posisi + gap + kecepatan dihitung dari progress live,
-// supaya angka decisif terbaca tanpa mengandalkan panel HUD kecil di tepi.
+// Battle readout inset: position, gap, and speed are calculated from live progress so
+// decisive numbers remain legible without relying on the small edge HUD panel.
 export function chaseBattleLine(state) {
   const order = [...state.cars].sort((a, b) => b.progress - a.progress);
   const player = state.cars[0];
@@ -45,8 +45,9 @@ export function nearestRival(state) {
   return { rival: best, dist: bestDist };
 }
 
-// Finisher ke-7: kamera condong ke pemain (bobot 62%) supaya mobil cyan jadi
-// hero terbesar di inset, rival tetap terbaca di depan sebagai target salipan.
+// 7th finisher: camera favors the player (62% weighting), making the cyan car the
+// largest hero in the inset while keeping the rival legible ahead as an overtaking
+// target.
 export function chaseCameraFor(state, rect) {
   const player = state.cars[0];
   const { rival, dist } = nearestRival(state);
@@ -91,7 +92,8 @@ export function drawChaseInset(ctx, state) {
   drawWorld(ctx, state, cam);
   drawFx(ctx, state.fx, cam);
 
-  // Penanda hero: ring cyan + tag YOU di mobil pemain inset, terbaca di thumbnail.
+  // Hero marker: cyan ring + YOU tag on the player's inset car, legible in the
+  // thumbnail.
   const hero = worldToScreen(cam, player.x, player.y);
   ctx.strokeStyle = '#22d3ee';
   ctx.lineWidth = 4;

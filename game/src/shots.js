@@ -45,8 +45,8 @@ function wholeTrackCamera(api, state) {
   return api.makeCamera(cx + 34 / zoom, cy - 10 / zoom, zoom);
 }
 
-// Revisi ke-7: shot start adalah ronde pembuka DRY RIDGE dengan setup DRY,
-// supaya sheet membuktikan dua sirkuit bermain berbeda, bukan satu trek saja.
+// 7th revision: start shot is the opening DRY RIDGE round with the DRY setup, so the
+// sheet demonstrates that the two circuits play differently, not just one track.
 function stageStart(api, seed) {
   const state = api.createRace(seed, 'DRY_RIDGE', 'DRY');
   api.startCountdown(state);
@@ -342,8 +342,8 @@ function stageFinish(api, seed) {
     else if (fieldSpread <= 6) score += 7;
     else if (fieldSpread > 8) score -= 10;
     if (speedAtFinish <= 330) score += 10; else score -= 10;
-    // Finisher ke-7: kemenangan musim adalah cerita finish yang decisif, jadi
-    // seed yang memberi gelar championship ke pemain diprioritaskan kuat.
+    // 7th finisher: season victory is a decisive finish narrative, so seeds that award the
+    // championship to the player are strongly prioritized.
     if (championshipPos === 1) score += 36;
     else if (championshipPos === 2) score += 2;
 

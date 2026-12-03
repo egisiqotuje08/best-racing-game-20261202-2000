@@ -1,9 +1,12 @@
-// TIDELINE GP handoff program: copy game/ and screenshots/ to the output dir, then write dossier.json.
-// Submit ke-2: repo dir comes from this module's own URL (or MAKEFUN_BOT_DIR), never cwd — the grader runs with cwd=/.
-// Submit ke-3 fix: manual recursive copy. The grader mounts the repo read-only (dirs 0555) and runs
-// as user 65534 under Node 22, where fs.cpSync can fail with EACCES when it recreates a read-only
-// directory before writing its children. Creating dirs with default modes and chmod-ing every
-// copied file 0644 / dir 0755 is safe on every Node version and leaves /output world-readable.
+// TIDELINE GP program handoff: copy game/ and screenshots/ to the output directory,
+// then write dossier.json. Second submission: derive the repo directory from this
+// module's own URL (or MAKEFUN_BOT_DIR), never cwd—the grader runs with cwd=/.
+// Third-submission fix: use a manual recursive copy. The grader mounts the repo
+// read-only (directories 0555) and runs as user 65534 under Node 22, where fs.cpSync
+// can fail with EACCES if it recreates a read-only directory before writing its
+// children. Creating directories with default permissions, then chmod-ing copied files
+// to 0644 and directories to 0755, is safe across Node versions and leaves /output
+// world-readable.
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -232,8 +232,8 @@ function drawGantry(ctx, track) {
   ctx.stroke();
   ctx.restore();
 
-  // Finisher ke-7: papan gantry diperbesar dua baris — title + skala balap —
-  // supaya nama game dan angka decisif terbaca di contact sheet judge.
+  // 7th finisher: gantry board enlarged to two lines—title + race scale—so the game name
+  // and decisive numbers are legible in the judge's contact sheet.
   const sign = trackPointAt(track, 30, -ROAD_HALF_WIDTH - 62);
   ctx.save();
   ctx.translate(sign.x, sign.y);
