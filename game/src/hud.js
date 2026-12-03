@@ -237,15 +237,15 @@ export function setupPayoffLines(payoff) {
   };
 }
 
-export function drawSetupPayoff(ctx, state) {
+export function drawSetupPayoff(ctx, state, top = 240) {
   if (!state.setupPayoff) return;
   const lines = setupPayoffLines(state.setupPayoff);
-  panel(ctx, 16, 240, 486, 152);
-  text(ctx, 'SETUP PAYOFF · SAME SEED · REAL SIM', 32, 266, '800 19px "Segoe UI", system-ui, sans-serif', HUD.accent);
-  text(ctx, lines.ridge, 32, 298, '800 17px "Segoe UI", system-ui, sans-serif', HUD.text);
-  text(ctx, lines.flood, 32, 326, '800 17px "Segoe UI", system-ui, sans-serif', '#7dd3fc');
-  text(ctx, lines.verdict, 32, 356, '800 19px "Segoe UI", system-ui, sans-serif', '#4ade80');
-  text(ctx, 'autopilot probes · best lap + flooded-sector times', 32, 378, '700 13px "Segoe UI", system-ui, sans-serif', HUD.muted);
+  panel(ctx, 16, top, 486, 152);
+  text(ctx, 'SETUP PAYOFF · SAME SEED · REAL SIM', 32, top + 26, '800 19px "Segoe UI", system-ui, sans-serif', HUD.accent);
+  text(ctx, lines.ridge, 32, top + 58, '800 17px "Segoe UI", system-ui, sans-serif', HUD.text);
+  text(ctx, lines.flood, 32, top + 86, '800 17px "Segoe UI", system-ui, sans-serif', '#7dd3fc');
+  text(ctx, lines.verdict, 32, top + 116, '800 19px "Segoe UI", system-ui, sans-serif', '#4ade80');
+  text(ctx, 'autopilot probes · best lap + flooded-sector times', 32, top + 138, '700 13px "Segoe UI", system-ui, sans-serif', HUD.muted);
 }
 
 export function drawHud(ctx, state) {
@@ -266,7 +266,10 @@ export function drawHud(ctx, state) {
   const sectorDelta = state.lastSectorDelta;
   const chipX = 16;
   const chipY = 128;
-  if (!broadcast) {
+  // Telemetry chips earn their place only once they carry data: before the
+  // first sector completes and the tyres wear, the launch frame stays clean.
+  const showChips = !broadcast && (sectorDelta || player.lap > 1 || (player.tyreWear || 0) > 0.01 || player.pitted);
+  if (showChips) {
   ctx.fillStyle = sectorDelta && sectorDelta.pb ? 'rgba(147, 51, 234, 0.92)' : HUD.panel;
   ctx.strokeStyle = HUD.panelEdge;
   ctx.lineWidth = 2;
@@ -306,7 +309,7 @@ export function drawHud(ctx, state) {
     text(ctx, state.track.id === 'DRY_RIDGE' ? 'FINAL LAP — DRY RIDGE' : bannerTotal > 0.05 ? `BRAKE EARLY −${bannerTotal.toFixed(2)}s AT FLOODED HAIRPIN` : 'FINAL LAP — FLOODED HAIRPIN: BRAKE EARLY', 640, 39, '800 21px "Segoe UI", system-ui, sans-serif', '#ffffff', 'center');
   }
 
-  drawSetupPayoff(ctx, state);
+  drawSetupPayoff(ctx, state, 240);
   drawMinimap(ctx, state, 1002, 22, 248, 164);
   // The finish panel owns the lower-right on the finish phase; the grip readout
   // would sit half under it, so it yields there.

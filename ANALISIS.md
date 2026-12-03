@@ -248,3 +248,16 @@ while C3 gains the countdown/launch proof. Gameplay code untouched. QC: sim
 both circuits allFinished, CONSOLE_ERRORS [], keyboard progress verified,
 02-start.jpg 175754 B sha256 e108d177... read visually (8 distinct cars, GO!
 panel, checker + gantry, tower with setup tags).
+
+## Submit ke-12 (3 Dec 2026) — launch frame decluttered
+
+Ultratier ke-11 (Astra, two runs 9.5/10): C3 recovered to 9.4-9.6 with the grid
+launch on the sheet, but C4 (look/originality) became the recurring weakest at
+9.2-9.4 — the many HUD panels compete for attention at a glance. Fix in hud.js:
+the sector and tyre telemetry chips now appear only once they carry data (a
+sector delta exists, lap > 1, tyres worn, or a pit stop taken). At the launch
+the frame keeps lap/position, the GO! countdown panel, the setup-payoff panel
+and the tower — the two empty chips no longer crowd the grid. Drift and finish
+shots are unchanged (their chips carry real data). 02-start.jpg 169443 B
+sha256 a866ef0b... read visually. QC: sim both circuits allFinished,
+CONSOLE_ERRORS [].
