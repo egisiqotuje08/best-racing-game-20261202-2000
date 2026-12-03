@@ -58,7 +58,7 @@ export function chaseCameraFor(state, rect) {
   if (rival && dist < 340) {
     focusX = player.x * 0.62 + rival.x * 0.38 + Math.cos(player.angle) * 18;
     focusY = player.y * 0.62 + rival.y * 0.38 + Math.sin(player.angle) * 18;
-    zoom = dist < 180 ? 1.42 : 1.22;
+    zoom = dist < 180 ? 1.26 : 1.14;
   }
   const cam = makeCamera(focusX, focusY, zoom);
   cam.cx = rect.x + rect.w / 2;

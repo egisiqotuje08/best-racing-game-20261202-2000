@@ -286,3 +286,14 @@ also now prefers a P2 battle a tenth behind the leader; across 48 seeds the
 seed-19 P1 pass moment (score 83, brave rival aquaplaning at the shutter)
 remained the strongest, so the cover is unchanged. QC: sim both circuits
 allFinished, CONSOLE_ERRORS [].
+
+## Submit ke-15 (3 Dec 2026) — cover labels scaled to the wide view
+
+Make.fun judge (z-ai/glm-5.3-flash, kit) absolute scores: ke-14 9.6/10 x3
+(C4 9.2-9.4 weakest — dense broadcast overlays), ke-9 9.7 then 9.6. Pairwise
+(the platform's actual method): ke-14 wins 28/28, 8/8 over ke-9 (+2.00).
+Fix in fx.js: event float labels scale with camera zoom (21px plates in the
+whole-track broadcast view instead of 32px), so AQUAPLANE / APEX +BOOST no
+longer bury the hairpin pack and the 100/150 brake boards read beside them.
+Chase inset zoom eased (1.42 -> 1.26 close battle) so inset cars keep
+separate silhouettes. QC: sim both circuits allFinished, CONSOLE_ERRORS [].

@@ -227,7 +227,10 @@ function stageCover(api, seed) {
     }
     // Stop only on a moment that shows the pass itself: a top-scoring battle
     // with the brave rival aquaplaning at the shutter instant, not merely earlier.
+    // A strong pass moment already found by seed+24 ends the search too: the
+    // remaining seeds rarely beat it and staging must stay fast.
     if (best && best.score >= 92 && best.braveAqua > 0.2) break;
+    if (best && best.score >= 83 && best.braveAqua > 0.2 && s >= seed + 24) break;
   }
   if (!best) best = { seed, time: 84, score: 0 };
   const state = api.createRace(best.seed, 'TIDELINE', 'WET');

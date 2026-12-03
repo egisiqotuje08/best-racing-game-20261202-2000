@@ -111,27 +111,34 @@ export function drawFloats(ctx, fx, camera) {
     })
     .slice(0, 2);
 
+  // Event labels scale with the camera: in the whole-track broadcast view the
+  // cars are small, so full-size plates would bury the pack they annotate.
+  const wide = camera.zoom < 0.85;
+  const fontPx = wide ? 21 : 32;
+  const plateH = wide ? 32 : 46;
+  const lift = wide ? 62 : 96;
+
   ordered.forEach((f) => {
     const carX = camera.cx + (f.car.x - camera.x) * camera.zoom;
     const carY = camera.cy + (f.car.y - camera.y) * camera.zoom;
     const sx = Math.max(130, Math.min(1150, carX));
-    const sy = Math.max(120, carY - 96);
+    const sy = Math.max(120, carY - lift);
     const alpha = f.life > 0.25 ? Math.max(0.5, f.life / f.maxLife) : f.life / 0.25;
 
     ctx.globalAlpha = clamp(alpha, 0, 1);
 
     ctx.beginPath();
-    ctx.moveTo(sx, sy + 23);
+    ctx.moveTo(sx, sy + plateH / 2);
     ctx.lineTo(carX, carY);
     ctx.lineWidth = 2;
     ctx.strokeStyle = 'rgba(248,250,252,0.55)';
     ctx.stroke();
 
-    ctx.font = '800 32px "Segoe UI", system-ui, sans-serif';
-    const plateW = ctx.measureText(f.text).width + 30;
+    ctx.font = `800 ${fontPx}px "Segoe UI", system-ui, sans-serif`;
+    const plateW = ctx.measureText(f.text).width + (wide ? 22 : 30);
     ctx.fillStyle = 'rgba(2, 10, 24, 0.82)';
     ctx.beginPath();
-    ctx.roundRect(sx - plateW / 2, sy - 23, plateW, 46, 10);
+    ctx.roundRect(sx - plateW / 2, sy - plateH / 2, plateW, plateH, 10);
     ctx.fill();
 
     ctx.fillStyle = f.color;
