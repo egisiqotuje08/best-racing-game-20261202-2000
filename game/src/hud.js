@@ -68,19 +68,29 @@ export function drawMinimap(ctx, state, x, y, w, h) {
     ctx.beginPath();
     ctx.ellipse(ox + track.lagoon.x * scale, oy + track.lagoon.y * scale, track.lagoon.rx * scale, track.lagoon.ry * scale, -0.25, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#60a5fa';
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    let started = false;
-    for (const p of track.points) {
-      const zone = track.lowZones[0];
-      const inside = zone && Math.abs(((p.s - zone.from) % track.length + track.length) % track.length) < ((zone.to - zone.from) % track.length + track.length) % track.length;
-      if (!inside) { started = false; continue; }
-      const sx = ox + p.x * scale;
-      const sy = oy + p.y * scale;
-      if (!started) { ctx.moveTo(sx, sy); started = true; } else ctx.lineTo(sx, sy);
+  }
+  if (state.tideLevel > 0) {
+    for (const zone of track.lowZones) {
+      if (zone.kind === 'chicane' && state.tideLevel < 2) continue;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      let started = false;
+      for (const p of track.points) {
+        const span = ((zone.to - zone.from) % track.length + track.length) % track.length;
+        const inside = ((p.s - zone.from) % track.length + track.length) % track.length < span;
+        if (!inside) { started = false; continue; }
+        const sx = ox + p.x * scale;
+        const sy = oy + p.y * scale;
+        if (!started) { ctx.moveTo(sx, sy); started = true; } else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
+    ctx.fillStyle = '#7dd3fc';
+    ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('FLOOD ZONES', x + 2, y + h - 4);
   }
   for (const car of state.cars) {
     ctx.fillStyle = car.color;
@@ -106,7 +116,7 @@ export function drawTower(ctx, state, x, y) {
     }
     ctx.fillStyle = car.color;
     ctx.fillRect(x + 12, rowY - 7, 14, 14);
-    text(ctx, `${i + 1} ${car.name}${car.pitted ? ' PIT' : ''}`, x + 34, rowY, '700 17px "Segoe UI", system-ui, sans-serif', HUD.text);
+    text(ctx, `${i + 1} ${car.name} ${car.setupId}${car.pitted ? ' PIT' : ''}`, x + 34, rowY, '700 15px "Segoe UI", system-ui, sans-serif', HUD.text);
     const gap = i === 0 ? 'LEADER' : formatGap(gapToLeader(state, car));
     text(ctx, car.finished ? formatRaceTime(car.finishTime) : gap, x + 234, rowY, '700 16px "Segoe UI", system-ui, sans-serif', HUD.muted, 'right');
   });
@@ -118,7 +128,7 @@ export function drawHud(ctx, state) {
 
   panel(ctx, 16, 14, 330, 104);
   text(ctx, `LAP ${Math.min(player.lap, TOTAL_LAPS)}/${TOTAL_LAPS}`, 32, 40, HUD.fontBig, HUD.text);
-  text(ctx, `POS ${pos}/6`, 196, 40, HUD.fontBig, HUD.accent);
+  text(ctx, `POS ${pos}/${state.cars.length}`, 196, 40, HUD.fontBig, HUD.accent);
   text(ctx, `BEST ${formatRaceTime(player.bestLap)}`, 32, 78, '700 19px "Segoe UI", system-ui, sans-serif', HUD.muted);
   text(ctx, `TIME ${formatRaceTime(state.raceTime)}`, 196, 78, '700 19px "Segoe UI", system-ui, sans-serif', HUD.muted);
 
@@ -138,7 +148,7 @@ export function drawHud(ctx, state) {
   panel(ctx, 16, 180, 330, 44);
   const tyrePct = Math.round((1 - (player.tyreWear || 0)) * 100);
   text(ctx, `${player.setupId} TYRE ${tyrePct}%${player.pitted ? ' PIT✓' : ''}`, 28, 203, '800 15px "Segoe UI", system-ui, sans-serif', HUD.text);
-  text(ctx, state.track.id === 'DRY_RIDGE' ? 'DRY' : 'TIDE 2/2', 334, 203, '800 15px "Segoe UI", system-ui, sans-serif', HUD.accent, 'right');
+  text(ctx, state.track.id === 'DRY_RIDGE' ? 'DRY' : `TIDE ${state.tideLevel}/2`, 334, 203, '800 15px "Segoe UI", system-ui, sans-serif', HUD.accent, 'right');
 
   if (state.pitPrompt && state.phase === 'race') {
     ctx.fillStyle = 'rgba(146, 64, 14, 0.94)';
@@ -159,12 +169,12 @@ export function drawHud(ctx, state) {
     ctx.fillStyle = 'rgba(153, 27, 27, 0.92)';
     ctx.strokeStyle = '#facc15';
     ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.roundRect(390, 14, 500, 48, 12); ctx.fill(); ctx.stroke();
-    text(ctx, state.track.id === 'DRY_RIDGE' ? 'FINAL LAP — DRY RIDGE' : 'FINAL LAP — TIDE 2/2 FULL FLOOD', 640, 39, '800 23px "Segoe UI", system-ui, sans-serif', '#ffffff', 'center');
+    ctx.beginPath(); ctx.roundRect(362, 14, 556, 48, 12); ctx.fill(); ctx.stroke();
+    text(ctx, state.track.id === 'DRY_RIDGE' ? 'FINAL LAP — DRY RIDGE' : 'FINAL LAP — FLOODED HAIRPIN: BRAKE EARLY', 640, 39, '800 21px "Segoe UI", system-ui, sans-serif', '#ffffff', 'center');
   }
 
-  drawMinimap(ctx, state, 1018, 22, 232, 150);
-  if (state.phase !== 'finish') drawTower(ctx, state, 1018, 196);
+  drawMinimap(ctx, state, 1002, 22, 248, 164);
+  if (state.phase !== 'finish') drawTower(ctx, state, 1002, 210);
 
   panel(ctx, 16, VIEW.height - 118, 300, 102);
   text(ctx, tideLabel(state.tideLevel), 32, VIEW.height - 88, '800 22px "Segoe UI", system-ui, sans-serif', state.tideLevel > 0 ? '#7dd3fc' : HUD.text);
@@ -177,7 +187,7 @@ export function drawHud(ctx, state) {
   text(ctx, `APEX ${player.apexHits}`, 300, VIEW.height - 36, '700 19px "Segoe UI", system-ui, sans-serif', HUD.accent, 'right');
 
   panel(ctx, VIEW.width - 316, VIEW.height - 118, 300, 102);
-  text(ctx, `${speedToKmh(player.speed)}`, VIEW.width - 190, VIEW.height - 66, '800 44px "Segoe UI", system-ui, sans-serif', HUD.text, 'right');
+  text(ctx, `${speedToKmh(player.speed)}`, VIEW.width - 190, VIEW.height - 66, '800 66px "Segoe UI", system-ui, sans-serif', HUD.text, 'right');
   text(ctx, 'km/h', VIEW.width - 182, VIEW.height - 60, '700 18px "Segoe UI", system-ui, sans-serif', HUD.muted);
   text(ctx, player.surface.toUpperCase(), VIEW.width - 32, VIEW.height - 94, '800 17px "Segoe UI", system-ui, sans-serif', player.surface === 'dry' ? HUD.muted : '#7dd3fc', 'right');
   if (player.inSlipstream) {
@@ -218,7 +228,7 @@ export function drawFinish(ctx, state) {
   text(ctx, 'FINISH', 910, 188, '800 38px "Segoe UI", system-ui, sans-serif', HUD.accent, 'center');
   text(ctx, state.track.name, 910, 220, '700 17px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
   sorted.forEach((car, i) => {
-    const y = 258 + i * 36;
+    const y = 250 + i * 29;
     if (car.index === 0) {
       ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
       ctx.fillRect(682, y - 15, 456, 30);
@@ -241,13 +251,13 @@ export function drawTitle(ctx, state) {
   ctx.fillStyle = 'rgba(4, 16, 34, 0.72)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   text(ctx, 'TIDELINE GP', 640, 120, '800 84px "Segoe UI", system-ui, sans-serif', '#f8fafc', 'center');
-  text(ctx, '6 CARS · 3 LAPS · 2 TIDES', 640, 176, '800 30px "Segoe UI", system-ui, sans-serif', HUD.accent, 'center');
+  text(ctx, '8 CARS · 4 LAPS · 2 TIDES', 640, 176, '800 30px "Segoe UI", system-ui, sans-serif', HUD.accent, 'center');
   text(ctx, 'BRAKE EARLY FOR THE FLOODED HAIRPIN — DRY APEX PAYS BOOST', 640, 218, '700 20px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
   text(ctx, 'SLIPSTREAM HOLDS THE FIELD', 640, 246, '700 20px "Segoe UI", system-ui, sans-serif', HUD.muted, 'center');
 
   panel(ctx, 330, 282, 620, 132);
   text(ctx, 'HOW THE TIDE WORKS', 640, 308, '800 19px "Segoe UI", system-ui, sans-serif', HUD.accent, 'center');
-  text(ctx, 'Lap 1 dry · Lap 2 hairpin wet · Lap 3 full flood + wet chicane', 640, 338, '700 18px "Segoe UI", system-ui, sans-serif', HUD.text, 'center');
+  text(ctx, 'Lap 1 dry · Lap 2 hairpin wet · Laps 3–4 full flood + wet chicane', 640, 338, '700 18px "Segoe UI", system-ui, sans-serif', HUD.text, 'center');
   text(ctx, 'Brake early, take the yellow dry line: APEX +BOOST. Fast into deep water: AQUAPLANE.', 640, 366, '700 17px "Segoe UI", system-ui, sans-serif', HUD.text, 'center');
   text(ctx, 'Lap 2 pit call (P): fresh tyres for the flood, or stay out and save the stop.', 640, 392, '700 17px "Segoe UI", system-ui, sans-serif', HUD.text, 'center');
 

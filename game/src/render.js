@@ -110,6 +110,94 @@ function drawFloodWater(ctx, track, tideLevel, time) {
   }
 }
 
+export function brakeBoardDistances() {
+  return [150, 100, 50];
+}
+
+function drawBrakeBoards(ctx, track, tideLevel) {
+  const hairpin = track.apexZones[0];
+  for (const dist of brakeBoardDistances()) {
+    const p = trackPointAt(track, hairpin.s - dist * 3.1, -(ROAD_HALF_WIDTH + 30));
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(-26, -17, 52, 34);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-26, -17, 52, 9);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 19px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(dist), 0, 4);
+    ctx.restore();
+  }
+  if (tideLevel > 0) {
+    const warn = trackPointAt(track, hairpin.s - 980, -(ROAD_HALF_WIDTH + 150));
+    ctx.save();
+    ctx.translate(warn.x, warn.y);
+    ctx.fillStyle = '#0f2748';
+    ctx.fillRect(-88, -19, 176, 38);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-88, -19, 176, 38);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 16px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('FLOODED HAIRPIN', 0, 1);
+    ctx.restore();
+  }
+}
+
+function drawFloodGauges(ctx, track, tideLevel) {
+  if (tideLevel <= 0) return;
+  for (const zone of track.lowZones) {
+    if (zone.kind === 'chicane' && tideLevel < 2) continue;
+    const mid = (zone.from + zone.to) / 2;
+    const depth = zone.kind === 'hairpin' && tideLevel >= 2 ? '1.2m' : '0.6m';
+    for (const lat of [-(ROAD_HALF_WIDTH + 18), ROAD_HALF_WIDTH + 18]) {
+      const p = trackPointAt(track, mid, lat);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-3, -16, 6, 32);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(-3, 0, 6, 16);
+      ctx.fillStyle = '#0f2748';
+      ctx.fillRect(-24, -34, 48, 18);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(depth, 0, -24);
+      ctx.restore();
+    }
+  }
+}
+
+function drawDryLineTyreMarks(ctx, track, tideLevel) {
+  if (tideLevel <= 0) return;
+  ctx.lineCap = 'round';
+  for (const off of [-9, 9]) {
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.5)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i <= track.points.length; i++) {
+      const p = track.points[i % track.points.length];
+      const zone = inLowZone(track, p.s);
+      const active = zone && (zone.kind === 'hairpin' || tideLevel >= 2);
+      if (!active) { started = false; continue; }
+      const lat = dryLatAt(track, p.s) + off;
+      const x = p.x + p.nx * lat;
+      const y = p.y + p.ny * lat;
+      if (!started) { ctx.moveTo(x, y); started = true; }
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+}
+
 function drawChecker(ctx, track) {
   const p = trackPointAt(track, 0, 0);
   const rows = 3;
@@ -246,15 +334,42 @@ function drawLagoon(ctx, track, time) {
 function drawScenery(ctx, track, time) {
   const b = track.bounds;
   const grad = ctx.createLinearGradient(b.minX - 300, b.minY - 300, b.maxX + 300, b.maxY + 300);
-  grad.addColorStop(0, '#7fb069');
-  grad.addColorStop(0.55, '#5d9c59');
-  grad.addColorStop(1, '#48784a');
+  grad.addColorStop(0, '#4e8a4c');
+  grad.addColorStop(0.55, '#3d7a44');
+  grad.addColorStop(1, '#2c5f3a');
   ctx.fillStyle = grad;
   ctx.fillRect(b.minX - 420, b.minY - 420, (b.maxX - b.minX) + 840, (b.maxY - b.minY) + 840);
 
   ctx.fillStyle = 'rgba(194, 168, 120, 0.55)';
   ctx.beginPath();
   ctx.ellipse(b.minX + 120, b.maxY + 90, 520, 130, 0.12, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Mow stripes + infield texture so no frame area reads as flat empty grass.
+  ctx.save();
+  ctx.translate((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2);
+  ctx.rotate(0.5);
+  for (let i = -14; i < 14; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(6,40,18,0.07)';
+    ctx.fillRect(i * 150, -1500, 150, 3000);
+  }
+  ctx.restore();
+  let patchSeed = 987654321;
+  const nextPatch = () => { patchSeed = (patchSeed * 1103515245 + 12345) % 2147483648; return patchSeed / 2147483648; };
+  for (let i = 0; i < 70; i++) {
+    const px = b.minX - 200 + nextPatch() * (b.maxX - b.minX + 400);
+    const py = b.minY - 200 + nextPatch() * (b.maxY - b.minY + 400);
+    const pr = 40 + nextPatch() * 110;
+    ctx.fillStyle = nextPatch() > 0.5 ? 'rgba(20,70,34,0.20)' : 'rgba(140,190,110,0.13)';
+    ctx.beginPath();
+    ctx.ellipse(px, py, pr, pr * 0.55, nextPatch() * 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Sand trap outside the lagoon hairpin: braking early is visible, running wide costs.
+  const trap = trackPointAt(track, track.apexZones[0].s, ROAD_HALF_WIDTH + 70);
+  ctx.fillStyle = 'rgba(210, 180, 125, 0.85)';
+  ctx.beginPath();
+  ctx.ellipse(trap.x, trap.y, 150, 62, Math.atan2(trap.ty, trap.tx), 0, Math.PI * 2);
   ctx.fill();
 
   const gs = trackPointAt(track, 120, -150);
@@ -288,7 +403,7 @@ function drawScenery(ctx, track, time) {
 
   let treeSeed = 1234567;
   const nextTree = () => { treeSeed = (treeSeed * 1103515245 + 12345) % 2147483648; return treeSeed / 2147483648; };
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 170; i++) {
     const tx = b.minX + nextTree() * (b.maxX - b.minX);
     const ty = b.minY + nextTree() * (b.maxY - b.minY);
     let nearRoad = false;
@@ -306,10 +421,35 @@ function drawScenery(ctx, track, time) {
   }
 }
 
+function drawCornerLabels(ctx, track) {
+  const b = track.bounds;
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 46px "Segoe UI", system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(248, 250, 252, 0.15)';
+  ctx.fillText(track.name, (b.minX + b.maxX) / 2 + 60, (b.minY + b.maxY) / 2 + 30);
+  ctx.font = '800 27px "Segoe UI", system-ui, sans-serif';
+  for (const zone of track.apexZones) {
+    const p = trackPointAt(track, zone.s, 0);
+    const insideLat = -Math.sign(p.curv || 1) * 185;
+    const q = trackPointAt(track, zone.s, insideLat);
+    const label = zone.name === 'LAGOON HAIRPIN' ? '' : zone.name;
+    if (!label) continue;
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(8, 24, 14, 0.55)';
+    ctx.strokeText(label, q.x, q.y);
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.82)';
+    ctx.fillText(label, q.x, q.y);
+  }
+  ctx.restore();
+}
+
 export function drawCarShape(ctx, car, time) {
   ctx.save();
   ctx.translate(car.x, car.y);
   ctx.rotate(car.angle);
+  ctx.scale(2.35, 2.35);
   ctx.fillStyle = 'rgba(2, 8, 20, 0.35)';
   ctx.beginPath(); ctx.ellipse(3, 5, 26, 13, 0, 0, Math.PI * 2); ctx.fill();
 
@@ -383,12 +523,15 @@ export function drawWorld(ctx, state, camera) {
   drawScenery(ctx, track, time);
   drawLagoon(ctx, track, time);
 
-  strokeCenterline(ctx, track, 0, ROAD_HALF_WIDTH * 2 + 44, '#b08968');
+  strokeCenterline(ctx, track, 0, ROAD_HALF_WIDTH * 2 + 44, '#9a7b58');
   strokeCenterline(ctx, track, 0, ROAD_HALF_WIDTH * 2 + 10, '#e2e8f0');
-  strokeCenterline(ctx, track, 0, ROAD_HALF_WIDTH * 2, '#475569');
-  strokeCenterline(ctx, track, 0, ROAD_HALF_WIDTH * 2 - 14, '#52637a');
+  strokeCenterline(ctx, track, 0, ROAD_HALF_WIDTH * 2, '#39465e');
+  strokeCenterline(ctx, track, 0, ROAD_HALF_WIDTH * 2 - 14, '#43536e');
   drawFloodWater(ctx, track, tideLevel, time);
   strokeDryLine(ctx, track, tideLevel);
+  drawDryLineTyreMarks(ctx, track, tideLevel);
+  drawBrakeBoards(ctx, track, tideLevel);
+  drawFloodGauges(ctx, track, tideLevel);
 
   ctx.strokeStyle = 'rgba(248, 250, 252, 0.75)';
   ctx.lineWidth = 3;
@@ -400,6 +543,7 @@ export function drawWorld(ctx, state, camera) {
   drawPitLane(ctx, track);
   drawChecker(ctx, track);
   drawGantry(ctx, track);
+  drawCornerLabels(ctx, track);
   if (track.id === 'DRY_RIDGE') {
     ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
     ctx.font = '800 20px "Segoe UI", system-ui, sans-serif';
@@ -412,6 +556,16 @@ export function drawWorld(ctx, state, camera) {
   for (const car of sorted) drawCarShape(ctx, car, time);
 
   ctx.restore();
+
+  // Premium frame: soft vignette + hairline border, interface stays off the road.
+  const vig = ctx.createRadialGradient(640, 400, 380, 640, 400, 820);
+  vig.addColorStop(0, 'rgba(2,8,20,0)');
+  vig.addColorStop(1, 'rgba(2,8,20,0.30)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  ctx.strokeStyle = 'rgba(248,250,252,0.14)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(5, 5, VIEW.width - 10, VIEW.height - 10);
 }
 
 export function drawSpeedLines(ctx, state, camera) {
@@ -419,12 +573,12 @@ export function drawSpeedLines(ctx, state, camera) {
   const intensity = clamp((Math.abs(player.speed) - 230) / 180, 0, 1) + (player.boosting ? 0.45 : 0);
   if (intensity <= 0.03) return;
   ctx.save();
-  ctx.strokeStyle = `rgba(248, 250, 252, ${0.28 * clamp(intensity, 0, 1)})`;
-  ctx.lineWidth = 3;
-  const cx = VIEW.width / 2;
-  const cy = VIEW.height / 2;
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2 + state.time * 0.7;
+  ctx.strokeStyle = `rgba(248, 250, 252, ${0.42 * clamp(intensity, 0, 1)})`;
+  ctx.lineWidth = 3.5;
+  const cx = camera.cx + (player.x - camera.x) * camera.zoom;
+  const cy = camera.cy + (player.y - camera.y) * camera.zoom;
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2 + state.time * 0.7;
     const r1 = 300 + (i % 4) * 36;
     const r2 = r1 + 70 + intensity * 90;
     ctx.beginPath();

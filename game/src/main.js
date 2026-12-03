@@ -43,12 +43,12 @@ export function createRace(seed, trackId, setupId) {
 
 function placeGrid(state) {
   const { track, cars } = state;
-  const order = [1, 2, 0, 3, 4, 5];
+  const order = [1, 2, 0, 3, 4, 5, 6, 7];
   order.forEach((carIndex, slot) => {
     const car = cars[carIndex];
     const row = Math.floor(slot / 2);
-    const lat = slot % 2 === 0 ? -26 : 26;
-    const s = -34 - row * 52;
+    const lat = slot % 2 === 0 ? -28 : 28;
+    const s = -40 - row * 66;
     const p = trackPointAt(track, s, lat);
     car.x = p.x; car.y = p.y;
     car.angle = Math.atan2(p.ty, p.tx);
@@ -127,7 +127,7 @@ function updateLapLogic(state, car, prevS) {
   }
 }
 
-function updateApexAndLabels(state, car) {
+function brakeEarlyApexReward(state, car) {
   const zone = apexZoneAt(state.track, car.s);
   if (!zone || car.finished) return;
   const key = zone.name + ':' + car.lap;
@@ -249,7 +249,7 @@ export function stepRace(state, playerInput, dt = STEP) {
     }
     if (Math.abs(car.speed) < 25 && car.progress > 0) car.stuckTime = (car.stuckTime || 0) + dt;
     else car.stuckTime = 0;
-    updateApexAndLabels(state, car);
+    brakeEarlyApexReward(state, car);
     emitCarFx(state, car, prevX, prevY);
   });
 

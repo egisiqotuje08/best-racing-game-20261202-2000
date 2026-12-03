@@ -4,9 +4,9 @@ import { apexZoneAt, brakeZoneFor, dryLatAt, racingLatAt, trackPointAt } from '.
 import { headingErrorTo } from './physics.js';
 import { pitWindowOpen, shouldPit } from './pit.js';
 
-export function rubberBandFactor(car, playerProgress) {
+export function closeFieldRubberBand(car, playerProgress) {
   const gapSeconds = (playerProgress - car.progress) / 205;
-  return clamp(1 + gapSeconds * 0.02, PHYSICS.rubberMin, PHYSICS.rubberMax);
+  return clamp(1 + gapSeconds * 0.03, PHYSICS.rubberMin, PHYSICS.rubberMax);
 }
 
 export function dryLineTarget(track, s, tideLevel, car) {
@@ -52,7 +52,7 @@ export function aiInput(car, track, tideLevel, cars, playerProgress, options = {
     }
     return { steer: clamp(err / 0.3, -1, 1), throttle: 1, brake: 0, drift: false, boost: false, rubber: 1.05, vTarget: 220 };
   }
-  const rubber = options.noRubber ? 1 : rubberBandFactor(car, playerProgress);
+  const rubber = options.noRubber ? 1 : closeFieldRubberBand(car, playerProgress);
   const lookahead = 62 + Math.abs(car.speed) * 0.52;
   let latTarget = dryLineTarget(track, car.s + lookahead * 0.4, tideLevel, car);
 

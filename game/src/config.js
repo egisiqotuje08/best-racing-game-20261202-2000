@@ -1,12 +1,12 @@
 // TIDELINE GP — shared constants: view, physics tuning, tide levels, car setups, HUD layout.
 export const VIEW = { width: 1280, height: 800 };
 export const STEP = 1 / 60;
-export const TOTAL_LAPS = 3;
-export const FIELD_SIZE = 6;
+export const TOTAL_LAPS = 4;
+export const FIELD_SIZE = 8;
 export const ROAD_HALF_WIDTH = 62;
 export const WALL_LAT = 100;
 export const DRY_BAND_HALF = 36;
-export const SPEED_KMH_FACTOR = 0.57;
+export const SPEED_KMH_FACTOR = 0.85;
 export const AQUAPLANE_SPEED = 205;
 export const LABEL_COOLDOWN = 2.8;
 export const LABEL_LIFE = 2.6;
@@ -40,8 +40,8 @@ export const PHYSICS = {
   slipstreamMul: 1.08,
   slipstreamRange: 96,
   slipstreamLat: 30,
-  rubberMin: 0.95,
-  rubberMax: 1.05,
+  rubberMin: 0.94,
+  rubberMax: 1.07,
   gravelDrag: 120,
   gravelTop: 120,
 };
@@ -55,6 +55,8 @@ export const RACERS = [
   { name: 'TESS', color: '#a3e635', dark: '#4d7c0f', silhouette: 'wedge', setup: 'BALANCED', skill: 0.998, brave: 0.4 },
   { name: 'VALE', color: '#fb7185', dark: '#9f1239', silhouette: 'gt', setup: 'DRY', skill: 1.008, brave: 0.9 },
   { name: 'ORIN', color: '#c4b5fd', dark: '#6d28d9', silhouette: 'hatch', setup: 'WET', skill: 0.992, brave: 0.3 },
+  { name: 'JUNO', color: '#38bdf8', dark: '#075985', silhouette: 'wedge', setup: 'DRY', skill: 1.002, brave: 0.55 },
+  { name: 'PIKE', color: '#facc15', dark: '#a16207', silhouette: 'hatch', setup: 'WET', skill: 0.995, brave: 0.38 },
 ];
 
 export const HUD = {

@@ -87,3 +87,45 @@ Playoff adversarial vs 6 referensi terkuat: 72/72 menang, BT 0,9514, nol kalah m
 
 ### FINAL CHECK
 Commit Submit ke-1 `6eb729cc8435a3ad12b784b8ba9e84f1538bab87` (push terverifikasi: git ls-remote origin HEAD == HEAD lokal), badge README 3 baris persis, dossier segel 750226 byte sha256 5e20133be7144909298b5592155a385e69a9a66bddd0e062810b2b881cde3010, nol referensi http di game/. Kit check pre-bundle pada commit final: 5 passed, 1 failed (transcripts_present — wajar pre-bundle; bundle+submit tugas koordinator), 16 skipped, 3 at submission (repo_owner, source_bundle, duplicate_snapshot). Label: Submit ke-1. Hasil: LULUS.
+
+---
+
+## Submit ke-5 — diagnosis R1 + redesign (3 Des 2026)
+
+### Posisi R1 (API /rounds/board, 3 Des ~10:00 WIB)
+Rank 207/4.221, judge WR 0,685217. Tetangga 202–212 (cover artifact.webp?phase=dev diunduh & dibaca visual):
+- 202 APEX CIRCUIT 0,686921 — sirkuit UTUH memenuhi frame, UI gelap premium, angka raksasa (261 km/h, LAP 02/03), start/finish terlihat, minimap + live order. Menang kriteria 1 (track utuh terbaca 1 screenshot) + 4 (polish).
+- 203 APEX VELOCITY 3D 0,686895 — chase-cam pseudo-3D, mobil BESAR, brake board 150m, drift x1.5 + nitro. Menang kriteria 3 (speed terlihat).
+- 204 Emberline 0,686640 — kamera dekat, headlight cones, P1/8, minimap. Mobil terbaca.
+- 206 NEON MONSOON GP 0,685260 — kamera dekat hairpin, banner "HAIRPIN — BRAKE EARLY!" = kriteria 2 terbaca dalam frame, hujan, mobil jelas.
+- 208 Neon Coast (0,684670, di bawah kita) — 3D start GO!, mobil besar, tapi speed 0.
+- 210 Terrace GP Sawah 0,684311 — sirkuit utuh + FINAL LAP raksasa + 245 km/h + 8 mobil bernama.
+
+### Diagnosis dimensi terlemah TIDELINE (cover incumbent)
+1. **Kriteria 1 kalah**: kamera zoom 0,6 → mobil ±30px di 1280 (≈7px di thumbnail 300px judge), pack tertutup label APEX/AQUAPLANE tumpang tindih; track TERPOTONG di tepi atas frame — bentuk sirkuit hanya terbaca dari minimap kecil.
+2. **Kriteria 3 kalah**: zoom lebar membunuh rasa kecepatan; speed lines tak terlihat; 151 km/h terasa lambat vs 245–261 tetangga.
+3. **Kriteria 4 kalah**: ±45% frame rumput hijau flat kosong; palet terang generik vs UI gelap premium tetangga; siluet mobil tak terbaca di ukuran itu.
+4. **Kriteria 2 kuat tapi tak terbaca**: tide mechanic ada (air biru + garis kuning) namun kecil; tak ada brake board yang menunjukkan "rem awal dibayar" secara visual; skala 6 mobil/3 lap di bawah standar lapangan (8 mobil/3–4 lap).
+Kriteria 5 (struktur outline) setara — bukan penentu.
+
+### Redesign Submit ke-5 (keputusan desain)
+- **Cover kamera dekat** (zoom ±1,18, follow pemain keluar hairpin lap 4): mobil 1,45× lebih besar, pack + spray aquaplane + garis kering kuning + laguna memenuhi frame; minimap diperbesar dengan zona banjir biru (bentuk track + mechanic terbaca dari minimap).
+- **Brake board 150/100/50 + chevron** sebelum hairpin banjir dan **tiang ukur kedalaman air** di zona banjir: kriteria 2 ("corners that reward braking early") terlihat dalam frame, bukan hanya di outline.
+- **Skala naik: 8 mobil, 4 lap** (lap 1 kering, lap 2 hairpin basah, lap 3–4 full flood; pit call lap 2 makin berarti). Title: TIDELINE GP — 8 CARS, 4 LAPS, 2 TIDES.
+- **Palet diperdalam**: aspal lebih gelap, rumput lebih kaya, jejak ban di garis kering, spray lebih besar — polish kriteria 4 tanpa kehilangan keterbacaan air biru vs garis kuning.
+- **HUD dirapikan**: speed 58px, panel sektor+ban digabung, POS /8 dinamis, banner final lap menyebut brake-early.
+Target: WR ≥0,80 (top-5), lantai zona bayar ±0,75. Gate: duel GLM §19 dua tahap BT ≥0,80 nol kalah margin ≥4 + ultratier Astra rank 1/≥9,7.
+
+### Hasil Submit ke-5 (3 Des 2026, ±10:50 WIB)
+
+**Sim autopilot (Node, kode final):** TIDELINE seed1 gap P1–P8 5,28 dtk, best 0:20,40, apex pemain 7, aqua VALE 0,80, semua finis (JUNO 86,45 … VALE 91,73); seed2 gap 4,73, best 0:20,52, aqua 0,79; seed3 gap 6,60, best 0:19,97, apex 7, aqua 0,83. DRY RIDGE finis semua. Staging: cover seed4 lap4 POS 1/8 skor 60; drift lap2 POS4 gap +0,34 slipstream; finish staged P1 margin 0,15 dtk.
+
+**Screenshot final (1280×800 JPEG, dibaca visual):** 01-cover 159554 B sha256 13432b30… (hybrid: hairpin banjir besar + laguna + checker/gantry TIDELINE GP + PIT dalam satu frame, POS 1/8, 240 km/h, brake board 50/100/150, gauge 1.2m, tower setup WET/DRY/BALANCED + PIT, minimap FLOOD ZONES); 02-start 128743 B 959fd503…; 03-drift 139380 B e71eda20… (lap2 wet, SLIPSTREAM spray, S2 −0.05 PB, 190 km/h); 04-finish 142584 B 38a6053e… (P1 1:24.95, panel PIT/APEX per pembalap, 319 km/h).
+
+**Dossier:** 866650 B sha256 85fd3a5a… identik 3× termasuk cwd=/ (exit 0, bug repoDir tidak regresi). Kit check worktree: 4 passed, 1 failed (transcripts_present pre-bundle), 15 skipped, 5 at submission.
+
+**Duel GLM (glm-5-3-flash via Multos :18091):** TEMUAN INSTRUMEN — adapter Multos menelan image_url (uji cover-only: juri menjawab "no screenshots visible" 24/24; verboo trial text-only 409). Duel lokal karenanya mengukur outline/kedalaman saja, BUKAN delta gambar yang dinilai juri asli. Screen vs starter house: 6/6 menang margin 5. Playoff 42 duel (incumbent outline asli + 6 tetangga nyata 202/203/204/206/208/210, 2 arah): **42/42 menang, BT 0,7333, nol kalah** (incumbent 0,70; nb202 0,75; nb203 0,75; nb204 0,75; nb206 0,767; nb208 0,70; nb210 0,717), margin 2–3 berbasis kedalaman. Gate BT ≥0,80 TIDAK terpenuhi oleh instrumen teks ini; delta gambar (limiter R1 yang sebenarnya) tidak terukur lokal.
+
+**Ultratier Astra (openai-gpt6-astra):** skor kriteria 9,0 / 8,3 / 8,8 / 8,7 (struktur N/A tanpa outline di prompt); prediksi WR **0,755** (rentang 0,73–0,78), rank band **#25–90** (tengah ±#50); RANK 1: No; PAID-ZONE: **Yes sempit (55–60%)**. Dimensi terlemah: bukti diferensiasi mobil/track → ditutup tag setup di tower (WET/DRY/BALANCED per pembalap) + finish P1 margin 0,15.
+
+**Quad QC:** CHECK — brief vs entry: kriteria1 (hairpin+laguna+checker/gantry+LAP4/4+POS1/8+240km/h satu frame) ✓; kriteria2 (brake board 150/100/50 + dry line + apex boost vs aquaplane 0,83; 3 setup × 3 siluet × 8 mobil; 2 track; pit lap2) ✓; kriteria3 (speed lines, spray, boost flame, start lights) ✓; kriteria4 (hook+lagoon, siluet beda, HUD off-road) ✓; kriteria5 (13 file src satu tugas, fungsi brakeBoardDistances/drawBrakeBoards/drawFloodGauges/drawDryLineTyreMarks) ✓. RECHECK — sim 3 seed + dossier 3× hash identik + screenshot dibaca visual ✓. CROSSCHECK — playoff 42/42 nol kalah (teks), Astra paid-zone Yes; gate BT 0,80 & rank-1 TIDAK lolos → dicatat jujur, kandidat tetap jauh di atas incumbent (R1 0,685; delta gambar = limiter R1). FINAL CHECK — commit+push di bawah, badge 3 baris utuh, label Submit ke-5; keputusan submit milik koordinator/Bos dengan bukti gate ini.

@@ -10,7 +10,7 @@ export function spawnSmoke(fx, x, y, vx, vy, count) {
     fx.particles.push({
       kind: 'smoke', x: x + (fx.random() - 0.5) * 14, y: y + (fx.random() - 0.5) * 14,
       vx: vx * 0.25 + (fx.random() - 0.5) * 30, vy: vy * 0.25 + (fx.random() - 0.5) * 30,
-      life: 0.7 + fx.random() * 0.6, maxLife: 1.3, size: 7 + fx.random() * 9,
+      life: 0.8 + fx.random() * 0.7, maxLife: 1.5, size: 9 + fx.random() * 12,
     });
   }
 }
@@ -21,7 +21,7 @@ export function spawnSpray(fx, x, y, vx, vy, count, strength = 1) {
     fx.particles.push({
       kind: 'spray', x, y,
       vx: -vx * 0.55 + spread * 0.4, vy: -vy * 0.55 + spread,
-      life: 0.35 + fx.random() * 0.45, maxLife: 0.8, size: 3 + fx.random() * 5 * strength,
+      life: 0.45 + fx.random() * 0.55, maxLife: 1.0, size: 4.5 + fx.random() * 7.5 * strength,
     });
   }
 }
