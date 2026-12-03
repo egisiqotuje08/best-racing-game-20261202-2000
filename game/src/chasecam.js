@@ -5,6 +5,7 @@
 import { VIEW, clamp, speedToKmh } from './config.js';
 import { drawFx } from './fx.js';
 import { drawWorld, makeCamera, worldToScreen } from './render.js';
+import { brakeEarlyTotalGainSeconds } from './hud.js';
 
 // Battle readout inset: posisi + gap + kecepatan dihitung dari progress live,
 // supaya angka decisif terbaca tanpa mengandalkan panel HUD kecil di tepi.
@@ -70,7 +71,7 @@ export function chaseInsetLabel(state) {
   if (player.aqua > 0.25) return 'CHASE CAM · AQUAPLANE — DRY LINE LEFT';
   if (player.boosting) {
     const total = brakeEarlyTotalGainSeconds(state);
-    return total > 0.05 ? `CHASE CAM · APEX BOOST -${total.toFixed(2)}s TOTAL` : 'CHASE CAM · APEX BOOST';
+    return total > 0.05 ? `APEX BOOST -${total.toFixed(2)}s TOTAL` : 'APEX BOOST';
   }
   if (state.tideLevel >= 2) return 'CHASE CAM · FLOODED HAIRPIN';
   if (state.tideLevel === 1) return 'CHASE CAM · HAIRPIN WET';
@@ -130,14 +131,14 @@ export function drawChaseInset(ctx, state) {
   ctx.roundRect(rect.x, rect.y, rect.w, 34, 14);
   ctx.fill();
   ctx.fillRect(rect.x, rect.y + 20, rect.w, 14);
-  ctx.font = '800 17px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '800 16px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#facc15';
   ctx.fillText(chaseInsetLabel(state), rect.x + 14, rect.y + 18);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#f8fafc';
-  ctx.font = '800 19px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '800 17px "Segoe UI", system-ui, sans-serif';
   ctx.fillText(chaseBattleLine(state), rect.x + rect.w - 14, rect.y + 18);
   ctx.fillStyle = 'rgba(2, 10, 24, 0.82)';
   ctx.beginPath();

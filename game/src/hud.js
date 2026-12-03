@@ -272,7 +272,8 @@ export function drawHud(ctx, state) {
     ctx.strokeStyle = '#facc15';
     ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.roundRect(362, 14, 556, 48, 12); ctx.fill(); ctx.stroke();
-    text(ctx, state.track.id === 'DRY_RIDGE' ? 'FINAL LAP — DRY RIDGE' : 'FINAL LAP — FLOODED HAIRPIN: BRAKE EARLY', 640, 39, '800 21px "Segoe UI", system-ui, sans-serif', '#ffffff', 'center');
+    const bannerTotal = brakeEarlyTotalGainSeconds(state);
+    text(ctx, state.track.id === 'DRY_RIDGE' ? 'FINAL LAP — DRY RIDGE' : bannerTotal > 0.05 ? `BRAKE EARLY −${bannerTotal.toFixed(2)}s AT FLOODED HAIRPIN` : 'FINAL LAP — FLOODED HAIRPIN: BRAKE EARLY', 640, 39, '800 21px "Segoe UI", system-ui, sans-serif', '#ffffff', 'center');
   }
 
   drawMinimap(ctx, state, 1002, 22, 248, 164);
@@ -286,10 +287,10 @@ export function drawHud(ctx, state) {
   ctx.fillStyle = state.tideLevel === 2 ? '#2563eb' : state.tideLevel === 1 ? '#38bdf8' : '#64748b';
   ctx.fillRect(32, VIEW.height - 68, 264 * (state.tideLevel / 2), 14);
   const gap = gapToLeader(state, player);
-  text(ctx, state.phase === 'countdown' ? 'GRID P3 · FALSE START +1s' : pos === 1 ? 'GAP LEADER' : `GAP ${formatGap(gap)}s`, 32, VIEW.height - 36, '700 19px "Segoe UI", system-ui, sans-serif', HUD.muted);
+  text(ctx, state.phase === 'countdown' ? 'GRID P3' : pos === 1 ? 'GAP LEADER' : `GAP ${formatGap(gap)}s`, 32, VIEW.height - 36, '700 19px "Segoe UI", system-ui, sans-serif', HUD.muted);
   const apexGain = brakeEarlyGainSeconds(state);
   const apexTotal = brakeEarlyTotalGainSeconds(state);
-  text(ctx, apexTotal > 0.05 ? `APEX×${player.apexHits} −${apexTotal.toFixed(2)}s TOTAL` : apexGain > 0.005 ? `APEX×${player.apexHits} −${apexGain.toFixed(2)}s` : `APEX ${player.apexHits}`, 300, VIEW.height - 36, '800 16px "Segoe UI", system-ui, sans-serif', HUD.accent, 'right');
+  text(ctx, apexTotal > 0.05 ? `APEX×${player.apexHits} −${apexTotal.toFixed(2)}s` : apexGain > 0.005 ? `APEX×${player.apexHits} −${apexGain.toFixed(2)}s` : `APEX ${player.apexHits}`, 306, VIEW.height - 36, '800 16px "Segoe UI", system-ui, sans-serif', HUD.accent, 'right');
 
   panel(ctx, VIEW.width - 316, VIEW.height - 118, 300, 102);
   text(ctx, `${speedToKmh(player.speed)}`, VIEW.width - 190, VIEW.height - 66, '800 66px "Segoe UI", system-ui, sans-serif', HUD.text, 'right');
